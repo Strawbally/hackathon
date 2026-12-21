@@ -11,6 +11,7 @@
 ```
 data/       # 원본·수집 데이터 (data/README.md). 하위 폴더는 담당자 소유
 docs/       # 명세서 (docs/data-collection-spec.md: 데이터 수집 역할 분담)
+ev-pilot/   # 독립 재분석 (전날 GFS 예보 + MLP, 2026 봄 17일). @wooo-siiik 소유
 scripts/    # 수집·분석 스크립트
 results/    # 분석 결과
 src/        # 애플리케이션 코드
