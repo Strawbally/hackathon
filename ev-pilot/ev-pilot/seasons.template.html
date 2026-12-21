@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EV PILOT · 2026 할인일 비교</title>
+<style>
+:root{--ink:#112e36;--dim:#536b71;--teal:#006c58;--gov:#475c92;--paper:#fff;--line:#dce5e4;--mint:#dcf5e9}
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:var(--ink);font:15px/1.6 "Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all}
+main{width:min(1060px,94%);margin:auto;padding:25px 0 50px}header,.row,.switch,.legend,.stats{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}
+header{padding-bottom:16px;border-bottom:1px solid #b9cbc7}.brand{font-weight:900;letter-spacing:.12em;color:var(--teal)}.brand b{background:var(--teal);color:white;padding:4px 7px;border-radius:5px;margin-right:4px}
+a{color:var(--teal);text-underline-offset:4px;text-decoration-thickness:1px}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3.2vw,36px);line-height:1.32;letter-spacing:-.05em;margin:26px 0 8px}h2{font-size:20px;letter-spacing:-.04em}h3{font-size:16px}.sub,small,footer{color:var(--dim);font-size:13px}small{display:block}
+button,select{font:inherit;cursor:pointer;color:inherit;border:1px solid #bdcfcb;background:white;border-radius:8px;padding:7px 12px}button:focus-visible,select:focus-visible{outline:3px solid #c87600;outline-offset:2px}
+.switch{gap:4px;background:#e1eae8;border-radius:10px;padding:4px}.switch button{font-weight:700;border:0;background:transparent;padding:7px 17px}.switch button[aria-pressed=true]{background:#143c42;color:white}.controls{margin:21px 0 13px}select{margin-left:6px}
+section{background:white;border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:14px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center}.metric{font-size:42px;font-weight:800;letter-spacing:-.045em;line-height:1.3;color:var(--teal)}.metric small{display:inline;color:inherit;font-size:22px}
+.compare{background:linear-gradient(115deg,#103a40,#133438);color:white;border:0}.compare small{color:#c3d8d7}.compare .metric{color:#8befc7}.headline{margin-top:8px;color:#ecf4f3;line-height:1.7}
+.series{display:grid;grid-template-columns:84px 1fr 78px;align-items:center;gap:12px;margin:10px 0}.series strong{text-align:right;font-size:21px}.track{background:#325258;border-radius:4px;height:16px;overflow:hidden}.track div{height:100%;background:#9db1e6}.series+.series .track div{background:#65deb3}
+.stats{border-top:1px solid #426067;padding-top:14px;margin-top:16px;align-items:start}.stats>div{flex:1;min-width:146px}.stats b{font-size:18px}.view{display:grid;gap:25px;grid-template-columns:1fr 1fr .97fr;margin-top:18px}.legend{gap:12px;font-size:13px;color:var(--dim);margin:10px 0}.legend i{display:inline-block;vertical-align:middle;width:13px;height:13px;margin-right:5px;border-radius:3px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}.cal span{font-size:12px;color:var(--dim);padding:4px 0}.cal button{font-size:14px;padding:0;aspect-ratio:1.12;border-radius:6px;font-weight:700;border:0}.none{background:#eef2f2;color:#40585e}.fixed{background:#d9e2fc;color:#253f7c}.model{background:#a6ebce;color:#005340}.both{background:var(--teal);color:white}.cal .chosen{outline:3px solid #e68a16;outline-offset:1px}.cal button:hover{box-shadow:inset 0 0 0 2px #b8892f}
+aside{background:#f1f7f5;padding:16px;border-radius:10px}.detail{display:grid;grid-template-columns:auto auto;gap:6px;font-size:13px;margin:12px 0}.detail b{text-align:right}aside p{font-size:13px;border-top:1px solid #d1dfdc;padding-top:9px}.tag{font-weight:700;font-size:13px;border-radius:5px;padding:3px 6px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0;white-space:nowrap}td,th{text-align:right;padding:9px;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--dim)}td:first-child,th:first-child{text-align:left}.active{background:var(--mint);color:#005544;font-weight:bold}.base{background:#eef2fc;color:#273f75}.foot{padding-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:24px}footer p,.foot p{margin-top:6px}.foot p{font-size:14px}footer{padding:6px}
+@media(max-width:840px){.view{grid-template-columns:1fr 1fr}.hero,.foot{grid-template-columns:1fr;gap:13px}aside{grid-column:1/-1}.cal button{aspect-ratio:1.35}}
+@media(max-width:575px){section{padding:15px}.view{grid-template-columns:1fr}.stats{display:grid;grid-template-columns:1fr 1fr}.stats>div{min-width:0}.stats b{font-size:16px}.series{grid-template-columns:73px 1fr 69px;gap:6px}.series strong{font-size:18px}.switch{width:100%}.switch button{flex:1}label{font-size:14px}select{font-size:14px}.metric{font-size:36px}.legend{gap:7px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><b>EV</b> PILOT</div><div class="row"><small>2026 · 전기차 낮 충전</small><a href="decisions.csv" download>날짜별 CSV ↓</a></div></header>
+<h1>할인 날짜를 바꾸면 얼마나 더 줄어들까?</h1>
+<p class="sub">저녁(18~22시) 충전을 낮(11~14시)으로 옮긴다고 가정한 시장 발전분 평균 탄소집약도 비교 · 한국 시간</p>
+<div class="row controls">
+<div class="switch" role="group" aria-label="계절"><button id="spring" aria-pressed="true">봄</button><button id="autumn" aria-pressed="false">가을</button></div>
+<label>MLP 할인일 배정<select id="policy"><option value="mlp">시즌 총일수 고정</option><option value="monthly_mlp">월별 일수 고정 · 탐색</option></select></label>
+</div>
+<section class="compare" aria-live="polite">
+<div class="hero">
+<div><small id="period"></small><div class="metric" id="delta"></div><div id="headline" class="headline"></div></div>
+<div><small>선정일 평균 감축률 추정치</small><div id="bars"></div><small id="difference"></small></div>
+</div>
+<div class="stats" id="stats"></div>
+</section>
+<section>
+<div class="row"><h2>날짜별 할인 결정</h2><small>날짜를 선택하면 전날 예측과 사후 계산값이 표시됩니다.</small></div>
+<div id="legend" class="legend"></div>
+<div class="view"><div id="cal0"></div><div id="cal1"></div><aside id="day" aria-live="polite"></aside></div>
+</section>
+<section>
+<div class="row"><h2>같은 할인 일수로 비교한 결과</h2><a href="comparison.csv" download>비교표 CSV ↓</a></div>
+<div class="scroll"><table><thead><tr><th>선정 방식</th><th>평균 감축률</th><th>정부 대비</th><th>차이 gCO₂e/kWh¹</th><th>10% 미만</th><th>출력제어 확인</th><th>예측 MAE</th></tr></thead><tbody id="table"></tbody></table></div>
+<small>¹ 선정일의 저녁 집약도에서 낮 집약도를 뺀 값의 평균입니다. 예측 MAE는 전체 후보일의 평균 절대 오차입니다. 사후 상한은 결과를 미리 안다고 가정한 참고치입니다.</small>
+<div class="foot"><div><h3>발전량 정의를 바꾸면</h3><p id="sensitivity"></p></div><div><h3>해석할 때 주의할 점</h3><p id="caution"></p></div></div>
+</section>
+<footer>
+<p>전날 18시 결정을 가정했습니다. 전날 예보의 실제 배포 시각은 검증하지 못했습니다. 시장 정보는 이틀·일주일 전 값만 학습에 사용하고 당일 가격, 수요예측, 출력제어 공지는 사후에 비교했습니다.</p>
+<p>자료 제공 · 전력거래소, <a href="https://open-meteo.com/en/docs/previous-runs-api">Open-Meteo</a> (ECMWF, CC BY 4.0), 팀 정책 달력 및 배출계수 · <a href="../SEASONS.md">계산 방법</a> · <a href="metrics.csv" download>예측 오차 CSV ↓</a></p>
+</footer>
+</main>
+<script>
+"use strict";
+const R=__PAYLOAD__;
+const $=id=>document.getElementById(id);
+const fmt=(x,n=2)=>Number(x).toFixed(n);
+const signed=x=>(x>0?"+":"")+fmt(x);
+const label={fixed:"정부 일정",radiation:"일사량 순차 규칙",ridge:"릿지 회귀",no_market:"MLP · 시장 이력 제외",mlp:"MLP · 시즌 배정",monthly_mlp:"MLP · 월별 배정 (탐색)",oracle:"사후 상한"};
+const names={none:"둘 다 미선정",fixed:"정부만",model:"MLP만",both:"공통 선정"};
+let season="spring",policy="mlp",rows=[],active="";
+const group=r=>r.fixed_take?(r[policy+"_take"]?"both":"fixed"):(r[policy+"_take"]?"model":"none");
+const md=r=>Number(r.date.slice(5,7))+"월 "+Number(r.date.slice(8))+"일";
+const weekday=r=>new Date(r.date+"T00:00:00Z").getUTCDay();
+const dow="일월화수목금토";
+function calendar(id,groupRows){
+ let s="<h3>"+Number(groupRows[0].date.slice(5,7))+"월</h3><div class='cal'>";
+ for(const l of dow)s+="<span>"+l+"</span>";
+ const pad=(weekday(groupRows[0])-Number(groupRows[0].date.slice(8))+1+35)%7;
+ s+="<div></div>".repeat(pad);
+ const byDay=new Map(groupRows.map(r=>[Number(r.date.slice(8)),r]));
+ const count=new Date(Date.UTC(2026,Number(groupRows[0].date.slice(5,7)),0)).getUTCDate();
+ for(let i=1;i<=count;i++){
+   const r=byDay.get(i);
+   s+=r?'<button data-date="'+r.date+'" class="'+group(r)+'" aria-label="'+md(r)+" "+names[group(r)]+'">'+i+'</button>':'<span style="opacity:.4">'+i+'</span>';
+ }
+ $(id).innerHTML=s+"</div>";
+}
+function inspect(date){
+ active=date;
+ const r=rows.find(x=>x.date===date),k=group(r);
+ document.querySelectorAll("[data-date]").forEach(b=>{const on=b.dataset.date===date;b.classList.toggle("chosen",on);b.setAttribute("aria-pressed",String(on))});
+ const left=r[policy+"_slots_before"],threshold=r[policy+"_threshold"];
+ const remaining=rows.filter(x=>x.date>=date&&(policy==="mlp"||x.date.slice(0,7)===date.slice(0,7))).length;
+ const why=left===0?"남은 할인 일수가 없어 배정하지 않았습니다.":left===remaining?"남은 날짜를 모두 선택해야 일수를 맞출 수 있습니다.":r[policy+"_take"]?"예측이 배정 기준 이상이라 선택했습니다.":"예측이 배정 기준보다 낮아 선택하지 않았습니다.";
+ const fields=[["MLP 예측",fmt(r.mlp)+"%"],["배정 기준",left===0||left===remaining?"일수로 결정":fmt(threshold)+"%"],["결정 전 잔여",left+"일"],["사후 계산",fmt(r.actual_pct)+"%"],["낮 SMP",fmt(r.smp)+"원/kWh"],["낮 예측 수요",Math.round(r.demand).toLocaleString("ko-KR")+" MW"],["출력제어 공지",r.notice?"시행 확인":"미확인"]];
+ $("day").innerHTML='<div class="row"><h3>'+md(r)+" ("+dow[weekday(r)]+')</h3><span class="tag '+k+'">'+names[k]+'</span></div><div class="detail">'+fields.map(x=>"<span>"+x[0]+"</span><b>"+x[1]+"</b>").join("")+"</div><p>"+why+"</p>";
+}
+function render(){
+ policy=$("policy").value;
+ rows=R.days.filter(x=>x.season===season);
+ const spring=season==="spring",m=policy==="monthly_mlp";
+ $("spring").setAttribute("aria-pressed",spring);$("autumn").setAttribute("aria-pressed",!spring);
+ const comp=R.comparison.filter(x=>x.season===season),gov=comp.find(x=>x.policy==="fixed"),model=comp.find(x=>x.policy===policy);
+ $("period").textContent=md(rows[0])+" ~ "+md(rows.at(-1))+" · "+rows.length+"일 중 "+gov.days+"일 할인";
+ $("delta").innerHTML=signed(model.delta_pp)+"<small> %p</small>";
+ const last=rows.filter(r=>r[policy+"_take"]).at(-1);
+ $("headline").textContent=spring?"정부 일정 중 "+model.new_days+"일을 교체했습니다. MLP가 선택한 날 중 감축률이 10% 미만인 날은 "+model.under_10+"일입니다.":m?"9월과 10월에 각각 10일을 배정했습니다. 가을 결과를 본 뒤 시험한 보조 규칙입니다.":md(last)+"에 배정을 끝냈습니다. 발전원 구분에 따라 정부와 MLP의 순위가 바뀝니다.";
+ $("bars").innerHTML=[gov,model].map((x,i)=>'<div class="series"><span>'+(i?"MLP":"정부 일정")+'</span><div class="track"><div style="width:'+x.mean_pct*100/35+'%"></div></div><strong>'+fmt(x.mean_pct)+'%</strong></div>').join("");
+ $("difference").textContent="정부 대비 이동 1kWh당 추가 감축 잠재량 "+signed(model.delta_g)+" gCO₂e";
+ $("stats").innerHTML=[["정부 → MLP", "비교 순서"],[gov.under_10+"일 → "+model.under_10+"일","감축률 10% 미만"],[gov.notice_days+"일 → "+model.notice_days+"일","출력제어 실적 확인"],[fmt(gov.smp,1)+" → "+fmt(model.smp,1),"낮 SMP (원/kWh)"]].map(x=>"<div><small>"+x[1]+"</small><b>"+x[0]+"</b></div>").join("");
+ $("legend").innerHTML=Object.entries(names).map(([k,n])=>'<span><i class="'+k+'"></i>'+n+" "+rows.filter(x=>group(x)===k).length+"일</span>").join("");
+ [...new Set(rows.map(x=>x.date.slice(0,7)))].forEach((month,i)=>calendar("cal"+i,rows.filter(r=>r.date.startsWith(month))));
+ inspect(rows.some(r=>r.date===active)?active:(spring?"2026-05-03":"2026-10-09"));
+ $("table").innerHTML=comp.map(r=>{
+   const e=R.metrics.find(x=>x.season===season&&x.model===(r.policy==="monthly_mlp"?"mlp":r.policy));
+   const cells=[label[r.policy],fmt(r.mean_pct)+"%",r.policy==="fixed"?"—":signed(r.delta_pp)+"%p",fmt(r.g_per_kwh),r.under_10+"일",r.notice_days+"일",e?fmt(e.mae_pp)+"%p":"—"];
+   return '<tr class="'+(r.policy===policy?"active":r.policy==="fixed"?"base":"")+'">'+cells.map(c=>"<td>"+c+"</td>").join("")+"</tr>";
+ }).join("");
+ const diff=k=>signed(R.sensitivity.find(r=>r.season===season&&r.policy===policy&&r.target===k).delta_pp)+"%p";
+ $("sensitivity").textContent=spring?"같은 선정일을 가을과 같은 8개 발전원 분류로 추정하면 정부 대비 "+diff("proxy")+", 시장 밖 태양광까지 반영하면 "+diff("full")+"입니다.":"같은 날짜에 팀의 새벽 최솟값 기준을 쓰면 정부 대비 "+diff("night_min")+"입니다. 신재생·기타 전체에 태양광 계수를 적용하면 "+diff("low")+", 기타 계수를 적용하면 "+diff("high")+"입니다.";
+ $("caution").textContent=(spring?"봄은 시장 밖 태양광을 제외했습니다. ":"10월 28일 이후 발전량이 없어 정부 할인일 21일 중 10월 31일을 제외했습니다. " )+"감축률은 시간대별 평균 탄소집약도로 계산한 잠재치입니다. 실제 이동량과 할인 비용은 확인되지 않았습니다.";
+}
+for(const s of ["spring","autumn"])$(s).onclick=()=>{season=s;render()};
+$("policy").onchange=render;
+document.querySelector(".view").onclick=e=>{if(e.target.dataset.date)inspect(e.target.dataset.date)};
+render();
+</script>
+</body>
+</html>

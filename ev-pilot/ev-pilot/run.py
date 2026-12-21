@@ -27,8 +27,15 @@ def allocate(history: np.ndarray, scores: np.ndarray, slots: int) -> pd.DataFram
     return pd.DataFrame(log,columns=["slots_before","threshold","take"])
 
 
-def fit(x: np.ndarray, y: np.ndarray, future: np.ndarray, seed: int,
-        epochs: tuple[int,...]) -> dict[int,np.ndarray]:
+def fit(
+    x: np.ndarray,
+    y: np.ndarray,
+    future: np.ndarray,
+    seed: int,
+    epochs: tuple[int, ...],
+    *,
+    weights_out: list[np.ndarray] | None = None,
+) -> dict[int, np.ndarray]:
     """Two tanh layers, linear output, MSE and Adam, returning checkpoint predictions."""
     rng = np.random.default_rng(seed)
     dims = (x.shape[1], 16, 8, 1)
@@ -56,6 +63,8 @@ def fit(x: np.ndarray, y: np.ndarray, future: np.ndarray, seed: int,
                 p -= .003*(m[j]/(1-.9**step))/(np.sqrt(v[j]/(1-.999**step))+1e-8)
         if epoch in epochs:
             pred[epoch] = (np.tanh(np.tanh(future@w1+b1)@w2+b2)@w3+b3).ravel()
+    if weights_out is not None:
+        weights_out.extend(p.copy() for p in params)
     return pred
 
 
@@ -122,7 +131,9 @@ def run(d: pd.DataFrame, case: str, objective: str) -> None:
         subset = spring[spring[key]]
         records.append((key,len(subset),subset.actual_pct.mean(),subset.g_per_kwh.mean(),
                         (subset.actual_pct<10).sum(),(~subset.fixed).sum()))
-    board = pd.DataFrame(records,columns=["policy","days","mean_pct","mean_g_per_kwh","under10","new_days"])
+    board = pd.DataFrame(
+        records, columns=["policy", "days", "mean_pct", "mean_g_per_kwh", "under10", "new_days"]
+    )
     print(board.round(3).to_string(index=False))
     board.to_csv(out/"comparison.csv",index=False)
     spring.to_csv(out/"decisions.csv")
