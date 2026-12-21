@@ -32,3 +32,15 @@ tests/      # 테스트
 - 커밋 메시지: `타입: 한국어 설명` (예: `feat: 로그인 API 추가`)
 - PR은 작게, 하나의 목적만. PR 본문은 `.github/pull_request_template.md`를 채운다.
 - 작업 시작 전 `git pull`로 최신 main을 받는다.
+
+## 작업 관리 (이슈 + 칸반)
+- 칸반 보드: https://github.com/users/Strawbally/projects/1 (프로젝트 번호 1, 소유자 Strawbally)
+  - 상태 칸: `Todo` → `In Progress` → `Done`
+- 할 일은 GitHub 이슈로 만든다. 템플릿: `.github/ISSUE_TEMPLATE/feature.md`(라벨 `feature`), `bug.md`(라벨 `bug`)
+  - 예: `gh issue create -R Strawbally/hackathon --title "로그인 API" --label feature --assignee @me`
+- 작업 시작 시: 이슈에 본인을 assign하고, 보드에서 해당 카드를 `In Progress`로 옮긴다.
+  - 보드에 없으면 추가: `gh project item-add 1 --owner Strawbally --url <이슈 URL>`
+- 브랜치 이름에 이슈 번호를 넣는다: `feat/12-login-api`
+- PR 본문에 `closes #이슈번호`를 적는다 → 병합 시 이슈가 닫히고 카드가 `Done`으로 이동한다.
+- 리뷰: `main`은 승인 1명이 있어야 병합된다. 병합 방식은 **Squash and merge**.
+- 보드 조작(gh project)에는 토큰에 `project` 권한이 필요하다. 없으면 사용자에게 `gh auth refresh -h github.com -s project,read:project` 실행을 요청한다.

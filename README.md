@@ -37,10 +37,15 @@ VS Code로 폴더를 열면 **추천 확장 설치** 알림이 뜹니다 → 설
 - 프로젝트 규칙은 [`AGENTS.md`](AGENTS.md)에 있고, Claude Code(`CLAUDE.md`)와 Copilot(`.github/copilot-instructions.md`)이 같은 규칙을 읽습니다.
 - 규칙이 바뀌면 `AGENTS.md`를 고치고 `.github/copilot-instructions.md`에도 복사하세요.
 
+## 📋 할 일 관리
+- 칸반 보드: https://github.com/users/Strawbally/projects/1
+- 할 일은 **이슈**로 만들고(템플릿 사용), 맡은 사람이 Assignees에 본인 지정 → 카드를 `In Progress`로
+- PR 본문에 `closes #이슈번호` → 병합되면 이슈 닫힘 + 카드 `Done`
+
 ## 🌿 브랜치 전략
 - `main` : 항상 실행 가능한 상태 유지. **직접 push 금지**, PR로만 병합
-- 작업 브랜치 : `타입/간단한-설명` 형식으로 `main`에서 분기
-  - `feat/login-api`, `fix/crawler-timeout`, `docs/readme`
+- 작업 브랜치 : `타입/이슈번호-간단한-설명` 형식으로 `main`에서 분기 (예: `feat/12-login-api`)
+  - `feat/12-login-api`, `fix/15-crawler-timeout`, `docs/readme`
 
 ## 🔁 작업 흐름
 ```bash
