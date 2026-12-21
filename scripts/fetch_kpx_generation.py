@@ -5,10 +5,14 @@
 - 이미 받은 날짜(data/raw/kpx/YYYYMMDD.json)는 건너뛴다.
   같은 명령을 매일 다시 실행하면 이어받는다.
 - 다 받은 날짜를 모아 data/raw/kpx_generation.csv 로 합친다.
+- --export 를 주면 --start ~ --end 중 받은 날짜를 시간별 표로 바꿔
+  data/generation/generation_hourly_<첫날>_<마지막날>.csv 로 저장한다.
+  (time 은 구간 시작 기준: tradeNo 01 = 00:00~01:00, 값은 발전원별 거래량 MWh)
 
 사용 예 (프로젝트 루트에서):
     python scripts/fetch_kpx_generation.py                      # 기본: 2025년 4월 + 12월
     python scripts/fetch_kpx_generation.py --start 20250101 --end 20251231
+    python scripts/fetch_kpx_generation.py --start 20260805 --end 20261130 --export
 """
 
 import argparse
@@ -27,6 +31,9 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw" / "kpx"
 CSV_PATH = ROOT / "data" / "raw" / "kpx_generation.csv"
 BASE_URL = "https://apis.data.go.kr/B552115/PvAmountByPwrGen/getPvAmountByPwrGen"
+EXPORT_DIR = ROOT / "data" / "generation"
+# API가 주는 발전원 8개 (fuelTpCd). 태양광·풍력은 '신재생·기타'에 묶여 있다.
+FUEL_COLUMNS = ["원자력", "유연탄", "무연탄", "LNG", "유전", "양수", "수력", "신재생·기타"]
 
 # 기본 기간: 계절 차이를 보기 위해 봄(4월)과 겨울(12월) 한 달씩
 DEFAULT_RANGES = [("20250401", "20250430"), ("20251201", "20251231")]
@@ -114,6 +121,40 @@ def build_csv() -> int:
     return len(files)
 
 
+def export_hourly(start: str, end: str) -> Path | None:
+    """받은 날짜를 time × 발전원(MWh) 표로 바꿔 data/generation/ 에 저장한다."""
+    days = [d for d in daterange(start, end) if (RAW_DIR / f"{d}.json").exists()]
+    if not days:
+        print("내보낼 날짜가 없습니다.")
+        return None
+
+    table: dict[str, dict[str, float]] = {}
+    for ymd in days:
+        for r in json.loads((RAW_DIR / f"{ymd}.json").read_text(encoding="utf-8")):
+            hour = datetime.strptime(r["tradeYmd"], "%Y%m%d") + timedelta(
+                hours=int(r["tradeNo"]) - 1
+            )
+            fuel = r["fuelTpCd"]
+            if fuel not in FUEL_COLUMNS:
+                sys.exit(f"모르는 발전원 '{fuel}' ({ymd}). FUEL_COLUMNS 를 확인하세요.")
+            table.setdefault(hour.strftime("%Y-%m-%d %H:%M"), {})[fuel] = float(r["amgo"])
+
+    gaps = [t for t, v in table.items() if len(v) != len(FUEL_COLUMNS)]
+    missing_hours = len(days) * 24 - len(table)
+    path = EXPORT_DIR / f"generation_hourly_{days[0]}_{days[-1]}.csv"
+    EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8-sig") as fp:
+        w = csv.writer(fp)
+        w.writerow(["time", *FUEL_COLUMNS])
+        for t in sorted(table):
+            w.writerow([t, *(table[t].get(f, "") for f in FUEL_COLUMNS)])
+    print(
+        f"내보내기: {len(days)}일, {len(table)}시간 → {path.relative_to(ROOT)} "
+        f"(빠진 시간 {missing_hours}개, 발전원이 빠진 시간 {len(gaps)}개)"
+    )
+    return path
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -122,6 +163,9 @@ def main() -> None:
     ap.add_argument("--end", help="종료일 YYYYMMDD")
     ap.add_argument(
         "--limit", type=int, default=95, help="이번 실행의 최대 호출 수 (개발계정 하루 100회)"
+    )
+    ap.add_argument(
+        "--export", action="store_true", help="받은 날짜를 data/generation/ 에 시간별 표로 저장"
     )
     args = ap.parse_args()
 
@@ -162,6 +206,10 @@ def main() -> None:
 
     days = build_csv()
     print(f"\n완료: 지금까지 {days}일치 → {CSV_PATH.relative_to(ROOT)}")
+    if args.export:
+        if not args.start:
+            sys.exit("--export 는 --start, --end 와 같이 써 주세요.")
+        export_hourly(args.start, args.end)
 
 
 if __name__ == "__main__":
