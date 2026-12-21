@@ -1,0 +1,6 @@
+case,season,pool,days,candidates,random_mean,fixed_pctile,mlp_pctile,mlp_minus_fixed,mlp_fixed_lo,mlp_fixed_hi,p_mlp_gt_fixed,mlp_minus_ridge,mlp_ridge_lo,mlp_ridge_hi,p_mlp_gt_ridge
+market,spring,any,17,44,20.9364,0.9994,1.0000,3.4319,-0.6727,8.3756,0.9392,1.3865,-1.9387,5.5682,0.7586
+market,spring,offday,17,31,25.1597,0.8972,0.9984,2.6148,-1.6983,7.7267,0.8639,2.6900,-1.3861,7.0835,0.9003
+market,autumn,any,20,53,15.2529,0.9850,0.9998,1.5950,-2.8494,6.4660,0.7397,-0.2518,-3.3257,2.8184,0.4449
+all,spring,any,17,44,35.3331,0.9990,1.0000,4.6055,-0.3977,11.0051,0.9585,0.2060,-2.1252,2.5985,0.5634
+all,spring,offday,17,31,40.3626,0.8740,0.9985,3.7590,-1.4716,10.2360,0.9034,1.3949,-2.2721,5.3951,0.7593
