@@ -1,0 +1,8 @@
+﻿candidate,adoptable,market_2025봄,market_2025가을,all_2025봄,all_2025가을,mean
+base_value,True,0.7408,0.4736,0.7402,0.6301,0.6462
+rank,True,0.5377,0.7482,0.6068,0.6629,0.6389
+rank+demand_lag,True,0.6676,0.6064,0.8307,0.6243,0.6822
+rank+demand(참고),False,0.8202,0.6898,0.8392,0.7048,0.7635
+cnn_rank,True,0.6529,0.5568,0.5759,0.5782,0.5910
+cnn_multi_rank,True,0.8167,0.5536,0.7961,0.5782,0.6862
+cnn_multi_rank+demand_lag,True,0.7784,0.5969,0.7607,0.5538,0.6725

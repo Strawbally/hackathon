@@ -1,0 +1,22 @@
+3순위 실험: 두 시즌 검증(2025 봄·가을)의 격차 회수 평균으로 고름
+
+base_value                   market_2025봄   74% market_2025가을   47% all_2025봄   74% all_2025가을   63% | 평균 65%
+rank                         market_2025봄   54% market_2025가을   75% all_2025봄   61% all_2025가을   66% | 평균 64%
+rank+demand_lag              market_2025봄   67% market_2025가을   61% all_2025봄   83% all_2025가을   62% | 평균 68%
+rank+demand(참고)              market_2025봄   82% market_2025가을   69% all_2025봄   84% all_2025가을   70% | 평균 76%
+cnn_rank                     market_2025봄   65% market_2025가을   56% all_2025봄   58% all_2025가을   58% | 평균 59%
+cnn_multi_rank               market_2025봄   82% market_2025가을   55% all_2025봄   80% all_2025가을   58% | 평균 69%
+cnn_multi_rank+demand_lag    market_2025봄   78% market_2025가을   60% all_2025봄   76% all_2025가을   55% | 평균 67%
+
+-> 검증 기준 채택: cnn_multi_rank (참고용 제외)
+
+2026년 시험 (고른 날 평균 감축률 %)
+  base_value                 market spring 고정 27.29 | 모델 29.34 (49%) | 상한 31.44 | 출력제어 15일
+  base_value                 market autumn 고정 18.20 | 모델 19.12 (20%) | 상한 22.91 | 출력제어 12일
+  base_value                 all    spring 고정 42.86 | 모델 44.96 (41%) | 상한 48.03 | 출력제어 15일
+  rank                       market spring 고정 27.29 | 모델 29.80 (61%) | 상한 31.44 | 출력제어 15일
+  rank                       market autumn 고정 18.20 | 모델 19.71 (32%) | 상한 22.91 | 출력제어 11일
+  rank                       all    spring 고정 42.86 | 모델 46.95 (79%) | 상한 48.03 | 출력제어 16일
+  cnn_multi_rank             market spring 고정 27.29 | 모델 30.40 (75%) | 상한 31.44 | 출력제어 15일
+  cnn_multi_rank             market autumn 고정 18.20 | 모델 19.98 (38%) | 상한 22.91 | 출력제어 10일
+  cnn_multi_rank             all    spring 고정 42.86 | 모델 46.73 (75%) | 상한 48.03 | 출력제어 14일
