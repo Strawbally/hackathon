@@ -1,0 +1,35 @@
+﻿input,kind,case,period,model,value
+d1 (현재),fold,market,2025봄,CNN,0.8167
+d1 (현재),fold,market,2025봄,본선 MLP,0.7831
+d1 (현재),fold,market,2025가을,CNN,0.5536
+d1 (현재),fold,market,2025가을,본선 MLP,0.6229
+d1 (현재),test,market,spring,1순위 MLP,29.3371
+d1 (현재),test,market,autumn,1순위 MLP,19.1209
+d1 (현재),test,market,spring,CNN,30.4011
+d1 (현재),test,market,autumn,CNN,19.9810
+d1 (현재),test,market,spring,본선 MLP,30.7236
+d1 (현재),test,market,autumn,본선 MLP,19.7946
+d1 (현재),fold,all,2025봄,CNN,0.7961
+d1 (현재),fold,all,2025봄,본선 MLP,0.5681
+d1 (현재),fold,all,2025가을,CNN,0.5782
+d1 (현재),fold,all,2025가을,본선 MLP,0.6628
+d1 (현재),test,all,spring,1순위 MLP,44.9555
+d1 (현재),test,all,spring,CNN,46.7334
+d1 (현재),test,all,spring,본선 MLP,47.4628
+d2 (엄격),fold,market,2025봄,CNN,0.8144
+d2 (엄격),fold,market,2025봄,본선 MLP,0.8608
+d2 (엄격),fold,market,2025가을,CNN,0.5473
+d2 (엄격),fold,market,2025가을,본선 MLP,0.5135
+d2 (엄격),test,market,spring,1순위 MLP,29.6144
+d2 (엄격),test,market,autumn,1순위 MLP,18.6659
+d2 (엄격),test,market,spring,CNN,30.4545
+d2 (엄격),test,market,autumn,CNN,19.7385
+d2 (엄격),test,market,spring,본선 MLP,30.7236
+d2 (엄격),test,market,autumn,본선 MLP,19.7515
+d2 (엄격),fold,all,2025봄,CNN,0.8041
+d2 (엄격),fold,all,2025봄,본선 MLP,0.8376
+d2 (엄격),fold,all,2025가을,CNN,0.6060
+d2 (엄격),fold,all,2025가을,본선 MLP,0.6344
+d2 (엄격),test,all,spring,1순위 MLP,45.8595
+d2 (엄격),test,all,spring,CNN,46.1139
+d2 (엄격),test,all,spring,본선 MLP,47.4628
