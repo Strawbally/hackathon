@@ -53,3 +53,23 @@ def test_targets_complete_in_eval_windows() -> None:
     assert t.loc["2026-04-18":"2026-05-31", ["all", "market"]].notna().all().all()
     autumn = t.loc["2026-09-05":"2026-10-27"]
     assert autumn["market"].notna().all() and (autumn["market_source"] == "api").all()
+
+
+def test_weighted_noon_is_weighted_average() -> None:
+    import p2_experiments as p2
+
+    w = p2.weighted_noon(ci.WEATHER, "radiation_d1")
+    assert w.index.min() == pd.Timestamp("2024-12-01") and w.notna().all()
+    plain = ci.features().filter(regex="^sun_").mean(axis=1)
+    assert np.corrcoef(w.reindex(plain.index), plain)[0, 1] > 0.95  # 단순 평균과 거의 같은 흐름
+
+
+def test_month_rank_is_within_month() -> None:
+    import p2_experiments as p2
+
+    y = pd.Series(
+        [1.0, 3.0, 2.0, 5.0],
+        index=pd.to_datetime(["2026-04-01", "2026-04-02", "2026-04-03", "2026-05-01"]),
+    )
+    r = p2.month_rank(y)
+    assert list(r) == pytest.approx([1 / 3, 1.0, 2 / 3, 1.0])

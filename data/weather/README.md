@@ -5,6 +5,7 @@
 | 파일 | 내용 |
 |---|---|
 | `previous_runs_hourly.zip` | 10개 지점 시간별 예보. 압축 안에 `previous_runs_hourly.csv` 1개 (175,200행 = 10지점 × 730일 × 24시간, 약 13MB). `pd.read_csv("data/weather/previous_runs_hourly.zip")`로 바로 읽힘 |
+| `previous_runs_gfs_hourly.zip` | 같은 10개 지점·기간·열의 **GFS** (`gfs_global`) 전날 예보. ECMWF와 평균·차이(불확실성)를 보려고 받음 (2순위 실험, #19) |
 
 ## 출처
 
@@ -20,6 +21,7 @@ uv run python scripts/fetch_weather.py
 ```
 
 API 원본 응답은 `data/raw/weather/`에 캐시됩니다(git에 안 올라감). 캐시가 있으면 다시 호출하지 않으니, 새로 받으려면 그 폴더를 지우세요.
+`--model gfs_global`을 붙이면 같은 방식으로 GFS를 받아 `previous_runs_gfs_hourly.zip`에 저장합니다. 낮 11~14시 평균 일사량은 ECMWF 583.9, GFS 603.3 W/m²로 GFS가 약간 높습니다.
 `--historical`을 붙이면 예전 Historical Forecast API로 같은 10개 지점을 받아 `historical_forecast_hourly.zip`에 저장합니다(기존 `data/open_meteo_forecast_hourly.csv`는 건드리지 않음).
 
 ## 열

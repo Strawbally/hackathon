@@ -14,7 +14,10 @@
 그 파일은 지금 모델이 쓰므로 이 옵션은
 data/weather/historical_forecast_hourly.zip으로 따로 저장한다.
 
-실행: uv run python scripts/fetch_weather.py [--historical]
+옵션 --model gfs_global: 같은 10개 지점의 GFS 전날 예보를
+data/weather/previous_runs_gfs_hourly.zip으로 받는다 (ECMWF와 비교·평균용).
+
+실행: uv run python scripts/fetch_weather.py [--historical | --model gfs_global]
 """
 
 import argparse
@@ -31,7 +34,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "data" / "weather"
 RAW_DIR = ROOT / "data" / "raw" / "weather"
 START, END = "2024-12-01", "2026-11-30"
-MODEL = "ecmwf_ifs025"
+MODEL = "ecmwf_ifs025"  # 기본 모델. --model 로 바꿀 수 있음
+OUT_NAMES = {"ecmwf_ifs025": "previous_runs_hourly", "gfs_global": "previous_runs_gfs_hourly"}
 
 SITES = {
     "전남_나주": (35.02, 126.71),
@@ -73,7 +77,7 @@ def get_json(url: str, cache: Path) -> dict:
     return data
 
 
-def fetch_previous_runs(site: str, lat: float, lon: float) -> pd.DataFrame:
+def fetch_previous_runs(site: str, lat: float, lon: float, model: str = MODEL) -> pd.DataFrame:
     hourly_vars = []
     for var in VARS:
         hourly_vars += [f"{var}_previous_day1", var]
@@ -86,12 +90,12 @@ def fetch_previous_runs(site: str, lat: float, lon: float) -> pd.DataFrame:
             "start_date": START,
             "end_date": end_plus,
             "hourly": ",".join(hourly_vars),
-            "models": MODEL,
+            "models": model,
             "timezone": "Asia/Seoul",
         }
     )
     url = f"https://previous-runs-api.open-meteo.com/v1/forecast?{query}"
-    hourly = get_json(url, RAW_DIR / f"previous_runs_{MODEL}_{site}.json")["hourly"]
+    hourly = get_json(url, RAW_DIR / f"previous_runs_{model}_{site}.json")["hourly"]
 
     df = pd.DataFrame({"time": pd.to_datetime(hourly["time"])})
     for suffix, api_suffix in (("d1", "_previous_day1"), ("d0", "")):
@@ -131,13 +135,18 @@ def fetch_historical(site: str, lat: float, lon: float) -> pd.DataFrame:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--historical", action="store_true", help="Historical Forecast API로 받기")
+    parser.add_argument(
+        "--model", choices=list(OUT_NAMES), default=MODEL, help="Previous Runs 모델"
+    )
     args = parser.parse_args()
 
-    fetch = fetch_historical if args.historical else fetch_previous_runs
-    name = "historical_forecast_hourly" if args.historical else "previous_runs_hourly"
+    name = "historical_forecast_hourly" if args.historical else OUT_NAMES[args.model]
     frames = []
     for site, (lat, lon) in SITES.items():
-        df = fetch(site, lat, lon)
+        if args.historical:
+            df = fetch_historical(site, lat, lon)
+        else:
+            df = fetch_previous_runs(site, lat, lon, args.model)
         frames.append(df)
         print(f"{site}: {len(df)}행, 결측 {df.isna().mean().mean():.1%}")
     out = pd.concat(frames)
