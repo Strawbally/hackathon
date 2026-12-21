@@ -4,20 +4,29 @@
 팀원 누구의 AI든 같은 방식으로 코드를 작성하도록 여기에 규칙을 모읍니다.
 
 ## 프로젝트
-- 해커톤 팀 프로젝트 (4인). 주제/구조가 정해지면 아래 "구조" 섹션을 갱신할 것.
+- 해커톤 팀 프로젝트 (4인). 주제: **날씨 예보로 전기차 낮 충전 할인일을 고르는 AI**
 - 언어: Python 3.12, 패키지 관리: **uv** (pip 대신 사용)
 
 ## 구조
 ```
-src/        # 애플리케이션 코드 (정해지면 갱신)
+data/       # 원본·수집 데이터 (data/README.md). 하위 폴더는 담당자 소유
+docs/       # 명세서 (docs/data-collection-spec.md: 데이터 수집 역할 분담)
+scripts/    # 수집·분석 스크립트
+results/    # 분석 결과
+src/        # 애플리케이션 코드
 tests/      # 테스트
 ```
 
+## 충돌 방지 (중요)
+- 데이터 수집 작업은 `docs/data-collection-spec.md`의 "담당과 소유 파일" 표에서 자기 역할의 파일·폴더만 만들고 고친다.
+- 공용 파일(`pyproject.toml`, `uv.lock`, `.env.example`, `.gitignore`, `README.md`, `AGENTS.md`, `data/README.md`, `docs/`)과 다른 사람의 파일은 사용자가 직접 요청하지 않으면 고치지 않는다.
+- `git add .` 대신 바꾼 파일만 add한다.
+
 ## 명령어
 - 의존성 설치: `uv sync`
-- 패키지 추가: `uv add <패키지>` (개발용: `uv add --dev <패키지>`)
+- 패키지 추가: `uv add <패키지>` (개발용: `uv add --dev <패키지>`) — `uv.lock`이 바뀌므로 팀에 먼저 알린다
 - 실행: `uv run python <파일>`
-- 린트/포맷: `uv run ruff check --fix .` / `uv run ruff format .`
+- 린트/포맷: `uv run ruff check --fix <바꾼 파일>` / `uv run ruff format <바꾼 파일>` (`.` 전체에 돌리면 남의 파일까지 바뀜)
 - 테스트: `uv run pytest`
 
 ## 코드 규칙
