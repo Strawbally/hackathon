@@ -5,9 +5,9 @@
 따르고, 팀이 새로 모은 데이터에 연결했다.
 
 입력 데이터
-  - 목표(2024-12 ~ 2026-08-04): data/ 1분 발전량 zip을 1시간 평균 (scripts/discount_day_forecast.py)
-  - 목표(2026-08-05 ~ 10-27): data/generation/generation_hourly_20260805_20261027.csv (오픈API)
-    시장 밖 태양광(PPA·BTM)이 없으므로 가을은 '시장 거래분' 기준만 쓴다 (scripts/fall_2026_check.py)
+  - 목표: 팀 공용 정답값 scripts/common_inputs.py의 targets() (#19, D의 배출계수)
+      2026-08-04까지는 1분 발전량, 2026-08-05 ~ 10-27은 오픈API 거래량(시장 거래분만)
+  - 출력제어 확인일: data/market/curtailment_days.csv (평가용, 입력 아님)
   - 날씨: data/weather/previous_runs_hourly.zip (ECMWF 하루 전 예보 10개 지점, *_d1 열만)
   - 지점 가중치: data/generation/solar_sido_weights.csv (봄·가을 정오 태양광 비중)
   - 달력: data/calendar/calendar.csv (주말·공휴일, 실제 2026 할인일)
@@ -35,8 +35,7 @@ from sklearn.neural_network import MLPRegressor
 from sklearn.preprocessing import StandardScaler
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import discount_day_forecast as base  # noqa: E402
-import fall_2026_check as fall_api  # noqa: E402
+import common_inputs as ci  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -44,7 +43,6 @@ OUT = ROOT / "results" / "mlp"
 WEATHER_ZIP = DATA / "weather" / "previous_runs_hourly.zip"
 WEIGHTS = DATA / "generation" / "solar_sido_weights.csv"
 CALENDAR = DATA / "calendar" / "calendar.csv"
-API_CSV = DATA / "generation" / "generation_hourly_20260805_20261027.csv"
 
 # 시간순 분리. 경계 전날은 저녁 값이 확정되기 전이라 뺀다(ev-pilot과 같음)
 TRAIN_END = "2025-08-30"
@@ -118,24 +116,10 @@ def calendar_features() -> pd.DataFrame:
     )
 
 
-def daily_targets(ci: pd.Series) -> pd.DataFrame:
-    hour = ci.index.hour
-    day = ci[(hour >= 11) & (hour <= 13)].groupby(ci.index[(hour >= 11) & (hour <= 13)].date)
-    eve = ci[(hour >= 18) & (hour <= 21)].groupby(ci.index[(hour >= 18) & (hour <= 21)].date)
-    d, e = day.mean(), eve.mean()
-    out = pd.DataFrame({"pct": 100 * (1 - d / e), "grams": e - d})
-    out.index = pd.to_datetime(out.index)
-    return out
-
-
-def targets() -> dict[str, pd.DataFrame]:
-    """case별 날짜×(pct, grams). market은 1분 자료 뒤에 오픈API 가을 자료를 잇는다."""
-    gen = base.hourly_generation()
-    allc = daily_targets(base.carbon_intensity(gen, list(base.EF))).loc[: TEST[1]]
-    market = daily_targets(base.carbon_intensity(gen, base.MARKET)).loc[: TEST[1]]
-    api = pd.read_csv(API_CSV, parse_dates=["time"]).set_index("time")
-    autumn = daily_targets(fall_api.api_carbon_intensity(api))
-    return {"market": pd.concat([market, autumn]), "all": allc}
+def targets() -> dict[str, pd.Series]:
+    """case별 날짜 → 낮 충전 감축률(%). 팀 공용 정답값을 그대로 쓴다."""
+    t = ci.targets()
+    return {"market": t["market"].dropna(), "all": t["all"].dropna()}
 
 
 # ---------- 모델 ----------
@@ -200,7 +184,8 @@ def baselines(d: pd.DataFrame, target: str, train: pd.Series, future: pd.Series)
     return pd.DataFrame(
         {
             "monthly": fut.index.month.map(monthly).to_numpy(),
-            "lag2": d[target].shift(2).loc[future].to_numpy(),  # 전날 저녁에 확정된 가장 최근 값
+            # 전날 18시에 확정된 가장 최근 값 = 이틀 전 (빠진 날이 있어도 날짜로 맞춘다)
+            "lag2": d[target].shift(2, freq="D").reindex(fut.index).to_numpy(),
             "ridge": ridge.predict(sx.transform(fut[FEATURES])),
             "hgb": hgb.predict(fut[FEATURES]),
             "sun_rule": fut["rad_noon_w"].to_numpy(),  # 예측값이 아니라 순위용 점수
@@ -258,13 +243,20 @@ def choose_days(p: pd.DataFrame, season: str, pool: str) -> tuple[pd.DataFrame, 
         )
     window["fixed_take"] = window["fixed"] == 1
     window["oracle_take"] = window.index.isin(window["actual_pct"].nlargest(slots).index)
+    window["curtailed"] = window.index.isin(ci.curtailment_days())
+    fixed_mean = window.loc[window["fixed_take"], "actual_pct"].mean()
+    oracle_mean = window.loc[window["oracle_take"], "actual_pct"].mean()
     rows = []
     for key, name in POLICIES.items():
         s = window[window[key + "_take"]]
         rows.append(
             {
                 "season": season, "pool": pool, "policy": key, "name": name, "days": len(s),
-                "mean_pct": s["actual_pct"].mean(), "mean_g_per_kwh": s["actual_grams"].mean(),
+                "mean_pct": s["actual_pct"].mean(),
+                # 격차 회수 = (방법 − 고정) / (완벽 예보 − 고정). 통일 평가(#23)와 같은 정의
+                "gap_closed": (s["actual_pct"].mean() - fixed_mean) / (oracle_mean - fixed_mean),
+                "curtailed_days": int(s["curtailed"].sum()),
+                "curtailed_in_window": int(window["curtailed"].sum()),
                 "under10": int((s["actual_pct"] < 10).sum()),
                 "new_days": int((s["fixed"] == 0).sum()),
             }
@@ -289,9 +281,8 @@ def metrics(p: pd.DataFrame, period: str, case: str) -> list[dict]:
     return rows
 
 
-def run_case(case: str, tgt: pd.DataFrame, feats: pd.DataFrame, log: list[str]) -> tuple:
-    d = feats.join(tgt, how="inner").dropna(subset=FEATURES)
-    d = d.rename(columns={"pct": "actual_pct", "grams": "actual_grams"})
+def run_case(case: str, tgt: pd.Series, feats: pd.DataFrame, log: list[str]) -> tuple:
+    d = feats.join(tgt.rename("actual_pct"), how="inner").dropna(subset=FEATURES)
     has_y = d["actual_pct"].notna()
     idx = d.index
     train = has_y & (idx <= TRAIN_END)
@@ -326,7 +317,7 @@ def run_case(case: str, tgt: pd.DataFrame, feats: pd.DataFrame, log: list[str]) 
             (hidden, act, alpha, epoch)
         ]
         parts.append(q)
-    p = pd.concat(parts).join(d[["actual_pct", "actual_grams", "off", "candidate", "fixed"]])
+    p = pd.concat(parts).join(d[["actual_pct", "off", "candidate", "fixed"]])
     p.insert(0, "case", case)
     return p, val_mae
 
@@ -344,9 +335,10 @@ def main() -> None:
         mets += metrics(p.loc[TEST[0] : TEST[1]], "2026-01~08-04", case)
         seasons = ["spring", "autumn"] if case == "market" else ["spring"]
         if case == "market":
-            mets += metrics(
-                p.loc[SEASONS["autumn"][0] : SEASONS["autumn"][1]], "2026 가을 9/5~10/27", case
-            )
+            a_start, a_end = SEASONS["autumn"][:2]
+            mets += metrics(p.loc[a_start:a_end], "2026 가을 할인 기간 9/5~10/27", case)
+            # 통일 평가(#23)와 비교할 수 있게 오픈API 구간 전체(84일)도 낸다
+            mets += metrics(p.loc["2026-08-05":a_end], "2026 API 구간 8/5~10/27", case)
         for season in seasons:
             for pool in ("any", "offday"):
                 start, end, cand_start = SEASONS[season]
@@ -393,6 +385,7 @@ def write_summary(log: list[str], met: pd.DataFrame, board: pd.DataFrame) -> Non
     lines += [
         "",
         "2) 할인일 고르기 (같은 일수, 고른 날의 실제 평균 감축률. 모델은 하루씩 순차 결정)",
+        "   격차 회수 = (방법 − 고정) / (완벽 예보 − 고정). 출력제어 확인일 = 고른 날 / 구간 전체",
     ]
     for (case, season, pool), g in board.groupby(["case", "season", "pool"], sort=False):
         lines.append(
@@ -402,8 +395,9 @@ def write_summary(log: list[str], met: pd.DataFrame, board: pd.DataFrame) -> Non
         for _, r in g.iterrows():
             lines.append(
                 f"    {r['name']:<20} 평균 감축 {r['mean_pct']:5.2f}%"
-                f" | {r['mean_g_per_kwh']:6.1f} g/kWh"
-                f" | 10% 미만 {r['under10']}일 | 정부 달력에 없던 날 {r['new_days']}일"
+                f" | 격차 회수 {r['gap_closed']:4.0%} | 10% 미만 {r['under10']}일"
+                f" | 정부 달력에 없던 날 {r['new_days']}일"
+                f" | 출력제어 확인일 {r['curtailed_days']}/{r['curtailed_in_window']}일"
             )
     text = "\n".join(lines) + "\n"
     (OUT / "summary.txt").write_text(text, encoding="utf-8")
