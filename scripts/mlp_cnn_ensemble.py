@@ -10,11 +10,17 @@
   2) 2026 시험: 규칙 A(가을도 ~2025-12-30 학습), 규칙 B(가을은 ~2026-08-04 재학습)
   3) 시드: 두 모델의 시드 묶음을 함께 바꿔 2026 시험을 다섯 번 반복 (규칙 B)
 
+엄격 입력(--strict): 전날 예보(_d1) 대신 48시간 전 예보(_d2)를 넣는다 (#30).
+  _d1의 13~14시 값에는 전날 23시 30분쯤 공개되는 실행이 섞여 18시 결정 기준 일부 누수다.
+  읽는 날씨 파일 경로만 바꾼다 (scripts/strict_input_check.py와 같은 방식).
+
 출력: results/mlp/ensemble/ (summary.txt, folds.csv, test.csv, seeds.csv)
-실행: uv run python scripts/mlp_cnn_ensemble.py (약 15분)
+      --strict면 results/mlp/ensemble/strict/
+실행: uv run python scripts/mlp_cnn_ensemble.py [--strict] (각 약 15분)
 """
 
 import sys
+import tempfile
 import warnings
 from pathlib import Path
 
@@ -25,7 +31,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common_inputs as ci  # noqa: E402
 import compare_final as cf  # noqa: E402
 import mlp_discount_model as mm  # noqa: E402
+import p2_experiments as p2  # noqa: E402
 import p3_experiments as p3  # noqa: E402
+import strict_input_check as sic  # noqa: E402
 import unified_eval as ue  # noqa: E402
 
 OUT = mm.OUT / "ensemble"
@@ -109,8 +117,19 @@ def seed_runs(feats, y_all, cnn, cal, cut, ev) -> pd.DataFrame:  # noqa: ANN001
 
 
 def main() -> None:
+    if "--strict" not in sys.argv:
+        run(OUT, "전날 예보 _d1")
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        ec = sic.as_d1(sic.WEATHER / "previous_runs_strict_hourly.zip", Path(tmp) / "ec.zip")
+        gfs = sic.as_d1(sic.WEATHER / "previous_runs_strict_gfs_hourly.zip", Path(tmp) / "gfs.zip")
+        ci.WEATHER, p2.GFS, mm.WEATHER_ZIP = ec, gfs, ec
+        run(OUT / "strict", "48시간 전 예보 _d2 (엄격)")
+
+
+def run(out: Path, label: str) -> None:
     warnings.filterwarnings("ignore", category=ConvergenceWarning)
-    OUT.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     ev = ue.load_ev_pilot()
     y_all, cal, cut = ci.targets(), ci.calendar(), ci.curtailment_days()
     feats = mm.weather_features().join(mm.calendar_features(), how="inner")
@@ -119,16 +138,16 @@ def main() -> None:
     cnn = p3.build(ev, "cnn_multi_rank", cur)
 
     folds = validation(feats, y_all, cnn, cal, ev)
-    folds.to_csv(OUT / "folds.csv", index=False, float_format="%.4f")
+    folds.to_csv(out / "folds.csv", index=False, float_format="%.4f")
     test = test_boards(feats, y_all, cnn, cal, cut, ev)
-    test.to_csv(OUT / "test.csv", index=False, float_format="%.4f")
+    test.to_csv(out / "test.csv", index=False, float_format="%.4f")
     seeds = seed_runs(feats, y_all, cnn, cal, cut, ev)
-    seeds.to_csv(OUT / "seeds.csv", index=False, float_format="%.4f")
+    seeds.to_csv(out / "seeds.csv", index=False, float_format="%.4f")
 
     wide = folds.pivot_table(
         index="model", columns=["case", "fold"], values="gap_closed", sort=False
     )
-    L = ["MLP·CNN 앙상블: 두 시즌 검증 격차 회수 (MLP는 #24 설정 고정)", ""]
+    L = [f"MLP·CNN 앙상블 [입력: {label}]", "두 시즌 검증 격차 회수 (MLP는 #24 설정 고정)", ""]
     for name, r in wide.iterrows():
         cells = " ".join(f"{c[0]}·{c[1]} {r[c]:4.0%}" for c in wide.columns)
         L.append(f"  {name:<16} {cells} | 평균 {r.mean():.0%} | 최저 {r.min():.0%}")
@@ -148,7 +167,7 @@ def main() -> None:
         )
     L += ["", "규칙 A: 가을도 ~2025-12-30 학습. 규칙 B: 가을은 ~2026-08-04까지 재학습."]
     text = "\n".join(L) + "\n"
-    (OUT / "summary.txt").write_text(text, encoding="utf-8")
+    (out / "summary.txt").write_text(text, encoding="utf-8")
     print(text)
 
 
