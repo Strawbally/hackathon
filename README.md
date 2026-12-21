@@ -11,17 +11,31 @@
 |  |  |  |
 
 ## 🚀 시작하기
+**준비물**: Git, Python 3.12 이상, [uv](https://docs.astral.sh/uv/) (`pip install uv`)
+
 ```bash
 git clone https://github.com/Strawbally/hackathon.git
 cd hackathon
-python -m venv venv
-# Windows
-venv\Scripts\activate
-# Mac/Linux
-source venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env   # 필요한 값 채우기
+uv sync                         # .venv 생성 + 패키지 설치 (한 번에)
+uv run pre-commit install       # 커밋 전 자동 검사 켜기
+cp .env.example .env            # 필요한 값 채우기 (Windows: copy)
 ```
+VS Code로 폴더를 열면 **추천 확장 설치** 알림이 뜹니다 → 설치하세요.
+
+> `uv` 명령을 못 찾으면 `python -m uv sync`처럼 앞에 `python -m`을 붙이세요.
+> uv가 Python 다운로드 중 오류가 나면 `UV_PYTHON_DOWNLOADS=never`로 설치된 Python을 쓰게 하세요.
+
+### 자주 쓰는 명령
+| 하고 싶은 것 | 명령 |
+|------|------|
+| 패키지 추가 | `uv add 패키지명` |
+| 실행 | `uv run python 파일.py` |
+| 코드 검사·정리 | `uv run ruff check --fix .` / `uv run ruff format .` |
+| 테스트 | `uv run pytest` |
+
+### 🤖 AI 도구 사용
+- 프로젝트 규칙은 [`AGENTS.md`](AGENTS.md)에 있고, Claude Code(`CLAUDE.md`)와 Copilot(`.github/copilot-instructions.md`)이 같은 규칙을 읽습니다.
+- 규칙이 바뀌면 `AGENTS.md`를 고치고 `.github/copilot-instructions.md`에도 복사하세요.
 
 ## 🌿 브랜치 전략
 - `main` : 항상 실행 가능한 상태 유지. **직접 push 금지**, PR로만 병합
