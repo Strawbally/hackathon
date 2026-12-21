@@ -1,0 +1,13 @@
+﻿source,ipcc_lifecycle_g_per_kwh,combustion_g_per_kwh,reference
+수력,24,0,수력 중앙값. IPCC AR5 WGIII 표 A.III.2 https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf#page=7
+유류,650,689.2,전과정 650은 팀 가정으로 IPCC 표에 없음. 직접 연소는 유류. 에너지경제연구원 18-07 표 4-4 발전단 추정 https://energy.ngo365.net/sites/default/files/2020-04/발전부문%20에너지전환%20달성을%20위한%20세제%20개편%20방안%20연구.pdf#page=88
+유연탄,820,813.6,전과정 미분탄 대표값. IPCC AR5 WGIII 표 A.III.2 https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf#page=7 | 연소 유연탄. 에너지경제연구원 18-07 표 4-4 발전단 추정 https://energy.ngo365.net/sites/default/files/2020-04/발전부문%20에너지전환%20달성을%20위한%20세제%20개편%20방안%20연구.pdf#page=88
+원자력,12,0,원자력 중앙값. IPCC AR5 WGIII 표 A.III.2 https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf#page=7
+양수,0,0,팀 회계 가정. 방전 시 직접 연소 없음. 충전에 쓴 전력 배출은 발전 시점에만 계산. 전과정 0은 IPCC 값이 아님. scripts/discount_day_forecast.py EF
+가스,490,371.1,전과정 가스복합 대표값. IPCC AR5 WGIII 표 A.III.2 https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf#page=7 | 연소 LNG 대리값. 에너지경제연구원 18-07 표 4-4 발전단 추정 https://energy.ngo365.net/sites/default/files/2020-04/발전부문%20에너지전환%20달성을%20위한%20세제%20개편%20방안%20연구.pdf#page=88
+국내탄,820,1157.5,전과정 미분탄 대리값. IPCC AR5 WGIII 표 A.III.2 https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf#page=7 | 연소 국내 무연탄. 에너지경제연구원 18-07 표 4-4 발전단 추정 https://energy.ngo365.net/sites/default/files/2020-04/발전부문%20에너지전환%20달성을%20위한%20세제%20개편%20방안%20연구.pdf#page=88
+태양광(시장),48,0,사업용 PV 중앙값을 거래 유형에 관계없이 적용. 지붕형 중앙값은 41. IPCC AR5 WGIII 표 A.III.2 https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf#page=7
+풍력,11,0,육상풍력 대표값. IPCC AR5 WGIII 표 A.III.2 https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf#page=7
+신에너지 및 기타,490,,전과정 490은 팀의 가스복합 대리값. 혼합 비율 미상으로 연소계수 미산정. scripts/discount_day_forecast.py EF | IPCC AR5 WGIII 표 A.III.2 https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf#page=7
+태양광(PPA),48,0,사업용 PV 중앙값을 거래 유형에 관계없이 적용. 지붕형 중앙값은 41. IPCC AR5 WGIII 표 A.III.2 https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf#page=7
+태양광(BTM),48,0,사업용 PV 중앙값을 거래 유형에 관계없이 적용. 지붕형 중앙값은 41. IPCC AR5 WGIII 표 A.III.2 https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf#page=7
