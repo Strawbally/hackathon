@@ -2,7 +2,8 @@
 
 - 인증키: 프로젝트 루트 .env 의 KPX_API_KEY (일반 인증키 Decoding 값)
 - 한 번 호출 = 하루치. 개발계정은 하루 100회 한도라서 --limit 로 하루 호출 수를 제한한다.
-- 이미 받은 날짜(data/raw/kpx/YYYYMMDD.json)는 건너뛰므로, 같은 명령을 매일 다시 실행하면 이어받는다.
+- 이미 받은 날짜(data/raw/kpx/YYYYMMDD.json)는 건너뛴다.
+  같은 명령을 매일 다시 실행하면 이어받는다.
 - 다 받은 날짜를 모아 data/raw/kpx_generation.csv 로 합친다.
 
 사용 예 (프로젝트 루트에서):
@@ -18,6 +19,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Iterator
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -45,7 +47,7 @@ def load_api_key() -> str:
     )
 
 
-def daterange(start: str, end: str):
+def daterange(start: str, end: str) -> Iterator[str]:
     d = datetime.strptime(start, "%Y%m%d").date()
     last = datetime.strptime(end, "%Y%m%d").date()
     while d <= last:
@@ -66,9 +68,9 @@ def call_api(key: str, ymd: str, page: int) -> dict:
         text = resp.read().decode("utf-8")
     try:
         return json.loads(text)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError as err:
         # 키 오류 등은 JSON 대신 XML 로 오는 경우가 있다 (키는 출력하지 않음)
-        raise RuntimeError("JSON이 아닌 응답: " + text[:300])
+        raise RuntimeError("JSON이 아닌 응답: " + text[:300]) from err
 
 
 def extract_items(data: dict) -> tuple[list, int]:
@@ -77,7 +79,7 @@ def extract_items(data: dict) -> tuple[list, int]:
     code = str(header.get("resultCode", ""))
     if code not in ("00", "0", ""):
         raise RuntimeError(f"API 오류 {code}: {header.get('resultMsg')}")
-    items = (body.get("items") or {})
+    items = body.get("items") or {}
     items = items.get("item", []) if isinstance(items, dict) else items
     if isinstance(items, dict):
         items = [items]
@@ -112,11 +114,15 @@ def build_csv() -> int:
     return len(files)
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def main() -> None:
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--start", help="시작일 YYYYMMDD")
     ap.add_argument("--end", help="종료일 YYYYMMDD")
-    ap.add_argument("--limit", type=int, default=95, help="이번 실행의 최대 호출 수 (개발계정 하루 100회)")
+    ap.add_argument(
+        "--limit", type=int, default=95, help="이번 실행의 최대 호출 수 (개발계정 하루 100회)"
+    )
     args = ap.parse_args()
 
     if bool(args.start) != bool(args.end):
@@ -133,7 +139,10 @@ def main():
     calls = 0
     for i, ymd in enumerate(todo, 1):
         if calls >= args.limit:
-            print(f"\n호출 한도에 도달했습니다. 남은 {len(todo) - i + 1}일은 내일 같은 명령으로 이어받으세요.")
+            print(
+                f"\n호출 한도에 도달했습니다. 남은 {len(todo) - i + 1}일은 "
+                "내일 같은 명령으로 이어받으세요."
+            )
             break
         try:
             rows, used = fetch_day(key, ymd)
@@ -145,7 +154,9 @@ def main():
             continue
         calls += used
         if rows:
-            (RAW_DIR / f"{ymd}.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+            (RAW_DIR / f"{ymd}.json").write_text(
+                json.dumps(rows, ensure_ascii=False), encoding="utf-8"
+            )
         print(f"[{i}/{len(todo)}] {ymd}: {len(rows)}건")
         time.sleep(0.2)
 

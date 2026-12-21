@@ -38,9 +38,9 @@ BASE_FACTORS = {
 }
 RENEWABLE_SENSITIVITY = [20, 50, 150]
 
-EVENING = [18, 19, 20, 21]            # 18~22시: 퇴근 후 충전 피크
+EVENING = [18, 19, 20, 21]  # 18~22시: 퇴근 후 충전 피크
 OVERNIGHT = [23, 0, 1, 2, 3, 4, 5, 6]  # 23~07시: 집에서 밤새 충전
-DAYTIME = [10, 11, 12, 13, 14]         # 10~15시: 직장 충전
+DAYTIME = [10, 11, 12, 13, 14]  # 10~15시: 직장 충전
 
 # 그래프 색 (검증된 기본 팔레트 slot 1, 2)
 COLORS = {4: "#257de0", 12: "#f47230"}
@@ -62,17 +62,19 @@ def daily_metrics(h: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for day, g in h.groupby("date"):
         s = g.set_index("hour")["ci"]
-        rows.append({
-            "date": day.date(),
-            "month": day.month,
-            "max_ci": s.max(),
-            "min_ci": s.min(),
-            "max_min_ratio": s.max() / s.min(),
-            "cleanest_hour": int(s.idxmin()),
-            "dirtiest_hour": int(s.idxmax()),
-            "evening_vs_overnight": s[EVENING].mean() / s[OVERNIGHT].mean(),
-            "evening_vs_daytime": s[EVENING].mean() / s[DAYTIME].mean(),
-        })
+        rows.append(
+            {
+                "date": day.date(),
+                "month": day.month,
+                "max_ci": s.max(),
+                "min_ci": s.min(),
+                "max_min_ratio": s.max() / s.min(),
+                "cleanest_hour": int(s.idxmin()),
+                "dirtiest_hour": int(s.idxmax()),
+                "evening_vs_overnight": s[EVENING].mean() / s[OVERNIGHT].mean(),
+                "evening_vs_daytime": s[EVENING].mean() / s[DAYTIME].mean(),
+            }
+        )
     return pd.DataFrame(rows)
 
 
@@ -84,7 +86,7 @@ def verdict(value: float, go: float, stop: float | None = None) -> str:
     return "보수적으로 발표"
 
 
-def style(ax):
+def style(ax: plt.Axes) -> None:
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     for side in ("left", "bottom"):
@@ -94,12 +96,14 @@ def style(ax):
     ax.set_axisbelow(True)
 
 
-def plot_cleanest_hour(daily: pd.DataFrame, path: Path):
+def plot_cleanest_hour(daily: pd.DataFrame, path: Path) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), sharey=True)
-    for ax, m in zip(axes, (4, 12)):
+    for ax, m in zip(axes, (4, 12), strict=True):
         sub = daily[daily["month"] == m]
         counts = sub["cleanest_hour"].value_counts().reindex(range(24), fill_value=0)
-        ax.bar(counts.index, counts.values, width=0.8, color=COLORS[m], edgecolor="white", linewidth=1)
+        ax.bar(
+            counts.index, counts.values, width=0.8, color=COLORS[m], edgecolor="white", linewidth=1
+        )
         for hr, c in counts.items():
             if c:
                 ax.text(hr, c + 0.3, str(c), ha="center", va="bottom", fontsize=8, color=INK2)
@@ -111,19 +115,32 @@ def plot_cleanest_hour(daily: pd.DataFrame, path: Path):
         style(ax)
     axes[0].set_ylabel("일수", color=INK2)
     fig.suptitle("하루 중 탄소집약도가 가장 낮은 시각", x=0.06, ha="left", fontsize=13, color=INK)
-    fig.text(0.06, 0.005, "출처: 한국전력거래소 발전원별 발전량(전력시장 참여 발전기), IPCC 전과정 배출계수로 계산",
-             fontsize=8, color=INK2)
+    fig.text(
+        0.06,
+        0.005,
+        "출처: 한국전력거래소 발전원별 발전량(전력시장 참여 발전기), IPCC 전과정 배출계수로 계산",
+        fontsize=8,
+        color=INK2,
+    )
     fig.tight_layout(rect=(0, 0.03, 1, 0.95))
     fig.savefig(path, dpi=200)
     plt.close(fig)
 
 
-def plot_daily_profile(h: pd.DataFrame, path: Path):
+def plot_daily_profile(h: pd.DataFrame, path: Path) -> None:
     fig, ax = plt.subplots(figsize=(9, 4.2))
     for x0, x1, label in ((17.5, 21.5, "저녁 피크"), (9.5, 14.5, "낮")):
         ax.axvspan(x0, x1, color="#f2f2f2", zorder=0)
-        ax.text((x0 + x1) / 2, 0.98, label, transform=ax.get_xaxis_transform(), ha="center", va="top",
-                fontsize=8, color=INK2)
+        ax.text(
+            (x0 + x1) / 2,
+            0.98,
+            label,
+            transform=ax.get_xaxis_transform(),
+            ha="center",
+            va="top",
+            fontsize=8,
+            color=INK2,
+        )
     for m in (4, 12):
         prof = h[h["month"] == m].groupby("hour")["ci"].mean()
         ax.plot(prof.index, prof.values, color=COLORS[m], linewidth=2)
@@ -141,7 +158,7 @@ def plot_daily_profile(h: pd.DataFrame, path: Path):
     plt.close(fig)
 
 
-def main():
+def main() -> None:
     OUT.mkdir(exist_ok=True)
     df = pd.read_csv(CSV_PATH, dtype={"tradeYmd": str, "tradeNo": str})
     df["date"] = pd.to_datetime(df["tradeYmd"], format="%Y%m%d")
@@ -162,10 +179,14 @@ def main():
             base_hourly, base_daily = h, d
         lines.append(f"\n=== 신재생·기타 배출계수 {rf} gCO2/kWh ===")
         for m, g in [("전체", d)] + [(f"{mm}월", g) for mm, g in d.groupby("month")]:
+            ratio = g["max_min_ratio"]
+            eve_night = g["evening_vs_overnight"].median()
+            eve_day = g["evening_vs_daytime"].median()
             lines.append(
-                f"[{m}] 최고/최저 중앙값 {g['max_min_ratio'].median():.2f}배 "
-                f"(1.3배 이상인 날 {(g['max_min_ratio'] >= 1.3).mean():.0%}, 1.1배 미만 {(g['max_min_ratio'] < 1.1).mean():.0%}) | "
-                f"저녁/심야 {g['evening_vs_overnight'].median():.2f}배 | 저녁/낮 {g['evening_vs_daytime'].median():.2f}배"
+                f"[{m}] 최고/최저 중앙값 {ratio.median():.2f}배 "
+                f"(1.3배 이상인 날 {(ratio >= 1.3).mean():.0%}, "
+                f"1.1배 미만 {(ratio < 1.1).mean():.0%}) | "
+                f"저녁/심야 {eve_night:.2f}배 | 저녁/낮 {eve_day:.2f}배"
             )
 
     d = base_daily
@@ -173,7 +194,9 @@ def main():
     r2 = max(d["evening_vs_overnight"].median(), d["evening_vs_daytime"].median())
     hours = d["cleanest_hour"].value_counts()
     top_share = hours.iloc[0] / len(d)
-    by_month = {m: g["cleanest_hour"].value_counts().head(3).to_dict() for m, g in d.groupby("month")}
+    by_month = {
+        m: g["cleanest_hour"].value_counts().head(3).to_dict() for m, g in d.groupby("month")
+    }
 
     summary = [
         "탄소집약도 판단 기준 결과 (기본 가정: 신재생·기타 50 gCO2/kWh)",
@@ -182,8 +205,10 @@ def main():
         f"1. 하루 최고 ÷ 최저 (중앙값): {r1:.2f}배 -> {verdict(r1, 1.3, 1.1)}",
         f"   1.3배 이상인 날: {(d['max_min_ratio'] >= 1.3).mean():.0%}",
         f"2. 저녁 피크 ÷ 옮길 시간대 (중앙값, 심야/낮 중 큰 쪽): {r2:.2f}배 -> {verdict(r2, 1.2)}",
-        f"   저녁/심야 {d['evening_vs_overnight'].median():.2f}배, 저녁/낮 {d['evening_vs_daytime'].median():.2f}배",
-        f"3. 가장 깨끗한 시각: 가장 많은 시각 {hours.index[0]}시가 전체의 {top_share:.0%}, 서로 다른 시각 {hours.size}개",
+        f"   저녁/심야 {d['evening_vs_overnight'].median():.2f}배, "
+        f"저녁/낮 {d['evening_vs_daytime'].median():.2f}배",
+        f"3. 가장 깨끗한 시각: 가장 많은 시각 {hours.index[0]}시가 전체의 {top_share:.0%}, "
+        f"서로 다른 시각 {hours.size}개",
         "   월별 상위 시각(시각: 일수): " + "; ".join(f"{m}월 {v}" for m, v in by_month.items()),
         "",
         "민감도 (신재생·기타 배출계수별)",
