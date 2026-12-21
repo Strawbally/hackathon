@@ -57,7 +57,7 @@ git add .
 git commit -m "feat: 기능 설명"    # 3. 커밋
 git push -u origin feat/기능이름    # 4. push
 ```
-5. GitHub에서 Pull Request 생성 → 팀원 1명 이상 확인 후 **Squash and merge**
+5. GitHub에서 Pull Request 생성 → 확인 후 **Squash and merge** (승인 불필요)
 6. 병합 후 로컬 정리: `git checkout main && git pull && git branch -d feat/기능이름`
 
 ## ✍️ 커밋 메시지 규칙

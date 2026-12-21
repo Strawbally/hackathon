@@ -42,5 +42,5 @@ tests/      # 테스트
   - 보드에 없으면 추가: `gh project item-add 1 --owner Strawbally --url <이슈 URL>`
 - 브랜치 이름에 이슈 번호를 넣는다: `feat/12-login-api`
 - PR 본문에 `closes #이슈번호`를 적는다 → 병합 시 이슈가 닫히고 카드가 `Done`으로 이동한다.
-- 리뷰: `main`은 승인 1명이 있어야 병합된다. 병합 방식은 **Squash and merge**.
+- 병합: 승인 없이 PR 작성자가 바로 병합할 수 있다 (`main` 직접 push만 금지). 병합 방식은 **Squash and merge** (`gh pr merge <번호> --squash`).
 - 보드 조작(gh project)에는 토큰에 `project` 권한이 필요하다. 없으면 사용자에게 `gh auth refresh -h github.com -s project,read:project` 실행을 요청한다.
