@@ -18,7 +18,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "open_meteo_forecast_hourly.csv"
-START, END = "2024-12-01", "2026-08-05"
+START, END = "2024-12-01", "2026-12-20"
 
 SITES = {
     "전남_나주": (35.02, 126.71),
