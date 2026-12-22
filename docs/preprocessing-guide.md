@@ -22,7 +22,7 @@ uv run python scripts/preprocess_curtailment.py
 uv run pytest tests/test_build_solar_labels.py tests/test_preprocess_curtailment.py
 ```
 
-테스트가 모두 통과하고 `730일`이 출력되면 성공이다. 정답 파일은 이미 저장소에 있으므로, 정답을 바꾸지 않았다면 두 번째 명령은 건너뛰어도 된다.
+전처리 결과가 `998일, 날짜 포함 23열`이고 테스트가 모두 통과하면 성공이다. 정답 파일은 이미 저장소에 있으므로, 정답을 바꾸지 않았다면 두 번째 명령은 건너뛰어도 된다.
 
 ## 2. 결과 형식
 
@@ -32,7 +32,7 @@ uv run pytest tests/test_build_solar_labels.py tests/test_preprocess_curtailment
 
 | 열 | 내용 |
 |---|---|
-| `solar_label` | **정답.** 11~14시에 태양광이 제어된 날이면 1 (730일 중 123일) |
+| `solar_label` | **정답.** 11~14시에 태양광이 제어된 날이면 1 (998일 중 148일) |
 | `label_source` | `official`은 전력거래소 발전원별 실적, `estimated`는 공지로 추정한 값(2026년 7월부터) |
 | `label_known_date` | 그날의 정답이 공개된 날. 마지막 이틀은 비어 있다 |
 | `split_spring`, `split_autumn` | 시즌별 `train` / `val` / `test` / `unused` |
@@ -48,7 +48,7 @@ uv run pytest tests/test_build_solar_labels.py tests/test_preprocess_curtailment
 | 달력 | `is_saturday`, `is_sunday`, `is_holiday`, `is_day_off` | 0 또는 1 |
 | 달력 | `day_off_run` | 대상일이 속한 연휴의 길이(일). 평일은 0 |
 | 달력 | `season_sin`, `season_cos` | 1년 주기 |
-| 수요 | `demand_noon_lag1`, `demand_noon_lag7`, `demand_noon_mean7` | 1일 전, 7일 전, 직전 7일 평균의 11~14시 수요예측(MW). 처음 7일은 일부가 비어 있다 |
+| 수요 | `demand_noon_lag1`, `demand_noon_lag7`, `demand_noon_mean7` | 1일 전, 7일 전, 직전 7일 평균의 11~14시 수요예측(MW). 첫날부터 계산하도록 7일의 선행 자료를 포함한다 |
 
 ### 원본 파일
 
@@ -59,6 +59,16 @@ uv run pytest tests/test_build_solar_labels.py tests/test_preprocess_curtailment
 | `data/generation/solar_sido_weights.csv` | 지점 가중치(`weight_year`) |
 | `data/calendar/calendar.csv` | 요일, 공휴일, 실제 할인일 |
 | `data/market/demand_forecast_hourly.csv` | 지난 날의 수요예측 |
+
+### 2024년 추가 구간
+
+2024-03-08부터 11-30까지 268일을 추가했다. 이 구간에 11~14시 태양광 출력제어일이 25일 있다. 12월 이후와 같은 방식으로 전처리하며, 기존 확장판의 정답이나 21일 고정 분할은 사용하지 않는다.
+
+- [ECMWF 예보](../data/weather/ecmwf_ifs025_2024.csv.zip)는 [Open-Meteo Previous Runs](https://open-meteo.com/en/docs/previous-runs-api)의 `ecmwf_ifs025` 48시간 전 예보다. 기존 [10개 지점](../data/weather/README.md)에서 일사량까지 갖춰진 3월 8일부터 매일 09~16시 7개 구간을 사용한다(18,760행). 일사량과 강수량은 API 시각을 한 시간 당겨 구간 시작에 맞췄다. [Open-Meteo 제공, CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- [달력](../data/calendar/calendar_2024_mar_nov.csv)은 [2024년 달력](../data/market/solar_audit/calendar_2024.csv)에서 해당 기간만 추렸다. 2024년에는 `is_discount_2026`을 0으로 둔다.
+- [수요예측](../data/market/demand_forecast_2024_mar_nov.csv)은 [전력거래소 육지 하루전 발전계획용 수요예측](https://www.kpx.or.kr/pssInland.es?mid=a10404090100) 주간표에서 3월 1일~11월 30일을 추렸다(6,600시간, MW). 1h를 00시로 맞추고 3월 1~7일은 과거 수요 계산에만 쓴다.
+
+기존 지역 가중치에는 2025년 연간 거래량이 쓰인다. 2024년에도 동일한 가중치를 적용한 사후 실험이다. 당시 운영을 재현할 때는 해당 시점에 공개된 가중치를 별도로 확인해야 한다. 2024년 추가 구간의 `label_known_date`는 [정답 생성 규칙](../data/curtailment/README.md)에 따라 2024-12-06으로 둔다.
 
 ## 3. 꼭 지킬 규칙
 
@@ -115,14 +125,14 @@ uv run pytest tests/test_build_solar_labels.py tests/test_preprocess_curtailment
 `scripts/preprocess_curtailment.py` 위쪽의 목록에 파일을 추가하면 이어 붙는다. **달력에 있는 날이 표의 기간**이 된다.
 
 ```python
-CALENDAR_FILES = [DATA / "calendar" / "calendar.csv", DATA / "calendar" / "calendar_2024.csv"]
+CALENDAR_FILES = [DATA / "calendar" / "calendar_2024_mar_nov.csv", DATA / "calendar" / "calendar.csv"]
 ```
 
 | 목록 | 필요한 열 | 주의할 점 |
 |---|---|---|
 | `CALENDAR_FILES` | `date`, `weekday`, `is_weekend`, `is_holiday`, `is_discount_2026` | 할인이 없던 해는 `is_discount_2026`을 0으로 채운다 |
 | `WEATHER_FILES` | `time`, `site`, `sido`, `radiation_d2`, `cloud_d2`, `temp_d2`, `precip_d2` | 10개 지점의 9~15시가 모두 있어야 한다 |
-| `DEMAND_FILES` | `time`, `demand_forecast_mw` | 달력의 첫날보다 7일 앞부터 넣으면 결측이 없다 |
+| `DEMAND_FILES` | `time`, `demand_forecast_mw` | 달력의 첫날보다 7일 앞부터 넣는다. 수요 입력에 결측이 있으면 전처리가 중단된다 |
 
 기존 파일과 날짜가 겹치면 오류가 난다. 겹치는 구간은 새 파일에서 뺀다. 정답은 2024-01-01부터 2026-11-30까지 이미 있다. 일수를 확인하는 테스트의 숫자는 새 값으로 고친다.
 
