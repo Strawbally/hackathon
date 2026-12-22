@@ -1,0 +1,5 @@
+﻿model,days,positives,predicted_days,detected,missed,false_alarms,recall,precision,f1,average_precision,roc_auc,log_loss,mean_probability
+day_off_rule,998,148,330,65,83,265,0.4392,0.197,0.272,,,,
+radiation,998,148,200,75,73,125,0.5068,0.375,0.431,0.453,0.7896,,
+logistic,998,148,168,84,64,84,0.5676,0.5,0.5316,0.6385,0.8771,0.2777,0.1424
+mlp,998,148,142,73,75,69,0.4932,0.5141,0.5034,0.6059,0.8589,0.2951,0.1421
