@@ -8,10 +8,12 @@
 가정과 결과 해석은 results/carbon_comparison/README.md에 있다.
 """
 
+import evaluate_by_season as inputs16
+import evaluate_solar11 as inputs11
 import numpy as np
 import pandas as pd
 import train_curtailment as base
-from evaluate_by_season import decide
+import train_solar as solar
 
 DATA = base.ROOT / "data"
 OUT = base.ROOT / "results" / "carbon_comparison"
@@ -141,16 +143,26 @@ def published_picks() -> dict[str, pd.DataFrame]:
     return {season: table.loc[table["season"] == season, COLUMNS] for season in base.SEASONS}
 
 
-def saved_model_picks() -> dict[str, pd.DataFrame]:
-    """998일 표로 배워 저장한 모델의 선택. 다시 배우지 않는다."""
+def solar11_picks() -> dict[str, pd.DataFrame]:
+    """대표 모델(입력 11개)의 선택. 저장된 모델을 쓰고 다시 배우지 않는다."""
+    frame = solar.load_table()
+    return {season: inputs11.decide(frame, season)[COLUMNS] for season in base.SEASONS}
+
+
+def inputs16_picks() -> dict[str, pd.DataFrame]:
+    """이전 대표 모델(입력 16개, 계절별 학습)의 선택."""
     frame = base.load_table()
-    return {season: decide(frame, season)[COLUMNS] for season in base.SEASONS}
+    return {season: inputs16.decide(frame, season)[COLUMNS] for season in base.SEASONS}
 
 
 def main() -> None:
     factors = pd.read_csv(FACTORS, encoding="utf-8-sig", index_col="source")
     factors = factors["ipcc_lifecycle_g_per_kwh"].astype(float)
-    models = {"saved_998": saved_model_picks(), "published_730": published_picks()}
+    models = {
+        "inputs11": solar11_picks(),
+        "inputs16": inputs16_picks(),
+        "published_730": published_picks(),
+    }
     generation = {"spring": spring_generation(), "autumn": autumn_generation()}
     rows, days = [], []
     for model, decisions in models.items():
