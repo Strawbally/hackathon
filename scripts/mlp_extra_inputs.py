@@ -13,12 +13,18 @@
   humid          : base + 상대습도 (14개)
   apparent       : base + 체감온도 (14개)
   humid_apparent : 둘 다 (15개)
+--usage를 붙이면 시도별 전력 판매량으로 가중한 17개 시도 기온을 비교한다
+(ECMWF 48시간 전 예보, 판매량은 data/usage/)
+  usage_all    : 서울 기온 대신 전체 판매량 가중 기온 (13개)
+  usage_hc     : 서울 기온 대신 주거용+업무용 판매량 가중 기온 (13개)
+  usage_hc_add : 서울 기온은 두고 usage_hc 기온과 18°C 차이를 추가 (15개)
 
 채택 여부는 2025 봄·가을 검증 격차 회수로만 판단한다. 2026 시험은 참고로만 본다.
 시드에 따라 흔들리므로 시드 묶음 5개로 반복한다.
 
-출력: results/mlp/extra_inputs/ (summary.txt, folds.csv, test.csv). --humidity면 그 아래 humidity/
-실행: uv run python scripts/mlp_extra_inputs.py [--humidity] (각 약 1분)
+출력: results/mlp/extra_inputs/ (summary.txt, folds.csv, test.csv). --humidity·--usage면 그 아래
+      humidity/·usage/
+실행: uv run python scripts/mlp_extra_inputs.py [--humidity | --usage] (각 약 1분)
 """
 
 import os
@@ -49,6 +55,9 @@ STRICT_ZIP = sic.WEATHER / "previous_runs_strict_hourly.zip"
 SEED_GROUPS = [mm.SEEDS] + [tuple(range(k, k + 5)) for k in (1, 11, 21, 31)]
 VARIANTS = ("base", "temp", "bridge", "temp_bridge")
 HUMIDITY_VARIANTS = ("base", "humid", "apparent", "humid_apparent")
+USAGE_VARIANTS = ("base", "usage_all", "usage_hc", "usage_hc_add")
+USAGE_CSV = ci.DATA / "usage" / "sido_electricity_sales.csv"
+SIDO_TEMP_CSV = ci.DATA / "usage" / "sido_temperature_d2_daily.csv"
 HUMIDITY_CSV = ci.ROOT / "EV-Pilot-weather" / "gfs_noon_daily.csv"
 HUMIDITY_COLS = {"humid": "land_rh_pct_d2", "apparent": "land_apparent_c_d2"}
 
@@ -73,11 +82,29 @@ def humidity_features() -> pd.DataFrame:
     return h[list(HUMIDITY_COLS.values())]
 
 
+def usage_temperature(columns: list[str]) -> pd.Series:
+    """시도별 일평균 기온을 전력 판매량(columns의 합)으로 가중 평균한다."""
+    t = pd.read_csv(SIDO_TEMP_CSV, encoding="utf-8-sig", parse_dates=["date"]).set_index("date")
+    w = pd.read_csv(USAGE_CSV, encoding="utf-8-sig").set_index("sido")[columns].sum(axis=1)
+    assert set(t.columns) == set(w.index)
+    return t @ (w / w.sum()).reindex(t.columns)
+
+
 def variant_inputs(name: str, base: pd.DataFrame, temp: pd.Series) -> tuple:
     x, cols = base.copy(), list(mm.FEATURES)
     if "temp" in name:
         x["temp_seoul"] = temp.reindex(x.index)  # 본선 코드가 읽는 열 이름을 그대로 쓴다
         x["temp_dev"] = (x["temp_seoul"] - 18).abs()
+    if name.startswith("usage"):
+        hc = name.startswith("usage_hc")
+        t = usage_temperature(["residential_mwh", "commercial_mwh"] if hc else ["total_mwh"])
+        t = t.reindex(x.index)
+        assert t.notna().all()
+        if name.endswith("_add"):
+            x["temp_usage"], x["temp_usage_dev"] = t, (t - 18).abs()
+            cols += ["temp_usage", "temp_usage_dev"]
+        else:
+            x["temp_seoul"], x["temp_dev"] = t, (t - 18).abs()
     if "bridge" in name:
         x["bridge"] = bridge_days(x["off"])
         cols.append("bridge")
@@ -152,8 +179,11 @@ def summarize(
 
 
 def main() -> None:
-    humidity = "--humidity" in sys.argv
-    variants, out = (HUMIDITY_VARIANTS, OUT / "humidity") if humidity else (VARIANTS, OUT)
+    variants, out = VARIANTS, OUT
+    if "--humidity" in sys.argv:
+        variants, out = HUMIDITY_VARIANTS, OUT / "humidity"
+    elif "--usage" in sys.argv:
+        variants, out = USAGE_VARIANTS, OUT / "usage"
     y_all = ci.targets()
     with tempfile.TemporaryDirectory() as tmp:
         mm.WEATHER_ZIP = sic.as_d1(STRICT_ZIP, Path(tmp) / "ec.zip")
