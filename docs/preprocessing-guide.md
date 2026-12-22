@@ -40,33 +40,45 @@ uv run pytest tests/test_build_solar_labels.py tests/test_preprocess_curtailment
 
 ### 입력 열
 
+표에는 입력 열이 16개 있고, 대표 모델은 굵게 표시한 8개만 쓴다. 수급 입력 3개는 [따로 계산한다](#수급-입력-3개).
+
 | 묶음 | 열 | 만드는 방법 |
 |---|---|---|
-| 날씨 | `radiation_noon`, `cloud_noon`, `temp_noon` | 11~14시 평균 일사량(W/m²), 운량(%), 기온(°C) |
-| 날씨 | `radiation_day`, `precip_day` | 9~16시 평균 일사량, 강수량 합(mm). 음수 강수는 0으로 바꾼다 |
+| 날씨 | **`radiation_noon`**, **`cloud_noon`**, **`temp_noon`** | 11~14시 평균 일사량(W/m²), 운량(%), 기온(°C) |
+| 날씨 | `radiation_day`, **`precip_day`** | 9~16시 평균 일사량, 강수량 합(mm). 음수 강수는 0으로 바꾼다 |
 | 날씨 | `radiation_noon_honam` | 전남·전북 지점만의 11~14시 일사량 |
-| 달력 | `is_saturday`, `is_sunday`, `is_holiday`, `is_day_off` | 0 또는 1 |
+| 달력 | `is_saturday`, **`is_sunday`**, `is_holiday`, **`is_day_off`** | 0 또는 1 |
 | 달력 | `day_off_run` | 대상일이 속한 연휴의 길이(일). 평일은 0 |
-| 달력 | `season_sin`, `season_cos` | 1년 주기 |
+| 달력 | **`season_sin`**, **`season_cos`** | 1년 주기 |
 | 수요 | `demand_noon_lag1`, `demand_noon_lag7`, `demand_noon_mean7` | 1일 전, 7일 전, 직전 7일 평균의 11~14시 수요예측(MW). 첫날부터 계산하도록 7일의 선행 자료를 포함한다 |
+
+### 수급 입력 3개
+
+공용 표에는 넣지 않고 `scripts/solar_balance.py`가 학습할 때 계산한다.
+
+| 열 | 만드는 방법 |
+|---|---|
+| `solar_capacity_mw` | 두 달 전 월말의 태양광 설비 용량. 자료가 끝난 2026년은 마지막 12개월의 평균 증가량으로 늘려 추정한다 |
+| `demand_noon_expected` | 같은 유형(평일 또는 쉬는 날)인 지난 4일의 11~14시 수요예측 평균 |
+| `solar_ratio_noon` | 설비 용량 × 일사량 ÷ 1000 ÷ 어림 수요 |
 
 ### 원본 파일
 
 | 원본 | 쓰는 값 |
 |---|---|
 | `data/curtailment/solar_labels.csv` | 정답 ([기준](../data/curtailment/README.md)) |
-| `data/weather/previous_runs_strict_hourly.zip` | 48시간 전 예보(`*_d2`) |
+| `data/weather/previous_runs_strict_*.zip` | 48시간 전 예보(`*_d2`) |
 | `data/generation/solar_sido_weights.csv` | 지점 가중치(`weight_year`) |
-| `data/calendar/calendar.csv` | 요일, 공휴일, 실제 할인일 |
-| `data/market/demand_forecast_hourly.csv` | 지난 날의 수요예측 |
+| `data/calendar/calendar_2024_mar_nov.csv`, `calendar.csv` | 요일, 공휴일, 실제 할인일 |
+| `data/market/demand_forecast_*.csv` | 지난 날의 수요예측 |
 
 ### 2024년 추가 구간
 
-2024-03-08부터 11-30까지 268일을 추가했다. 이 구간에 11~14시 태양광 출력제어일이 25일 있다. 12월 이후와 같은 방식으로 전처리하며, 기존 확장판의 정답이나 21일 고정 분할은 사용하지 않는다.
+2024-03-08부터 11-30까지 268일을 추가했다. 이 구간에 11~14시 태양광 출력제어일이 25일 있다. 12월 이후와 같은 방식으로 전처리한다.
 
-- [ECMWF 예보](../data/market/solar_training/sources/ecmwf_ifs025_2024.csv.zip)는 [Open-Meteo Previous Runs](https://open-meteo.com/en/docs/previous-runs-api)의 `ecmwf_ifs025` 48시간 전 예보다. 기존 [10개 지점](../data/weather/README.md)에서 일사량까지 갖춰진 3월 8일부터 매일 09~16시 7개 구간을 사용한다(18,760행). 일사량과 강수량은 API 시각을 한 시간 당겨 구간 시작에 맞췄다. [Open-Meteo 제공, CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- [달력](../data/calendar/calendar_2024_mar_nov.csv)은 [2024년 달력](../data/market/solar_audit/calendar_2024.csv)에서 해당 기간만 추렸다. 2024년에는 `is_discount_2026`을 0으로 둔다.
-- [수요예측](../data/market/demand_forecast_2024_mar_nov.csv)은 [전력거래소 육지 하루전 발전계획용 수요예측](https://www.kpx.or.kr/pssInland.es?mid=a10404090100) 주간표에서 3월 1일~11월 30일을 추렸다(6,600시간, MW). 1h를 00시로 맞추고 3월 1~7일은 과거 수요 계산에만 쓴다.
+- [ECMWF 예보](../data/weather/previous_runs_strict_2024.csv.zip)는 [Open-Meteo Previous Runs](https://open-meteo.com/en/docs/previous-runs-api)의 `ecmwf_ifs025` 48시간 전 예보다. 기존 [10개 지점](../data/weather/README.md)에서 일사량까지 갖춰진 3월 8일부터 매일 09~16시 7개 구간을 사용한다(18,760행). 일사량과 강수량은 API 시각을 한 시간 당겨 구간 시작에 맞췄다. [Open-Meteo 제공, CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- [달력](../data/calendar/calendar_2024_mar_nov.csv)은 [2024년 달력](../data/calendar/calendar_2024.csv)에서 해당 기간만 추렸다. 2024년에는 `is_discount_2026`을 0으로 둔다.
+- [수요예측](../data/market/demand_forecast_2024.csv)은 [전력거래소 육지 하루전 발전계획용 수요예측](https://www.kpx.or.kr/pssInland.es?mid=a10404090100) 주간표의 2023-12-24 ~ 2024-11-30이다(8,232시간, MW). 1h를 00시로 맞췄고 3월 7일까지는 과거 수요 계산에만 쓴다.
 
 기존 지역 가중치에는 2025년 연간 거래량이 쓰인다. 2024년에도 동일한 가중치를 적용한 사후 실험이다. 당시 운영을 재현할 때는 해당 시점에 공개된 가중치를 별도로 확인해야 한다. 2024년 추가 구간의 `label_known_date`는 [정답 생성 규칙](../data/curtailment/README.md)에 따라 2024-12-06으로 둔다.
 
@@ -87,7 +99,7 @@ uv run pytest tests/test_build_solar_labels.py tests/test_preprocess_curtailment
 3. **지점별 값은 태양광 비중으로 가중 평균한다.** 제주는 뺀다. 예보 지점이 없는 광역시는 가까운 도에 합친다(예: 광주 → 전남). 같은 시도에 지점이 둘이면 비중을 반씩 나눈다.
 4. **표준화는 전처리에서 하지 않는다.** 모델 코드에서 학습 구간만으로 평균과 표준편차를 구해 적용한다.
 5. **결측을 임의로 채우지 않는다.** 비어 있는 이유를 확인하고 문서에 적는다.
-6. **분할은 시간순이다.** 시험 시작 전에 정답이 공개된 날만 `train`과 `val`에 넣는다.
+6. **분할은 시간순이다.** 시험 시작 전에 정답이 공개된 날만 `train`과 `val`에 넣는다. 대표 모델은 `test` 날짜만 쓰고, 학습은 날마다 그때까지 공개된 정답으로 다시 한다.
 
    | 시즌 | train | val | test |
    |---|---|---|---|
@@ -125,7 +137,10 @@ uv run pytest tests/test_build_solar_labels.py tests/test_preprocess_curtailment
 `scripts/preprocess_curtailment.py` 위쪽의 목록에 파일을 추가하면 이어 붙는다. **달력에 있는 날이 표의 기간**이 된다.
 
 ```python
-CALENDAR_FILES = [DATA / "calendar" / "calendar_2024_mar_nov.csv", DATA / "calendar" / "calendar.csv"]
+CALENDAR_FILES = [
+    DATA / "calendar" / "calendar_2024_mar_nov.csv",
+    DATA / "calendar" / "calendar.csv",
+]
 ```
 
 | 목록 | 필요한 열 | 주의할 점 |
@@ -142,7 +157,7 @@ CALENDAR_FILES = [DATA / "calendar" / "calendar_2024_mar_nov.csv", DATA / "calen
 2. 공지와 이미지를 받는다. 이미지는 `data/raw/market/notices/`(Git 제외)에 저장된다.
 
    ```powershell
-   uv run python scripts/fetch_curtailment_notices.py
+   uv run python scripts/collect/fetch_curtailment_notices.py
    ```
 
 3. 이미지 표를 보고 `data/curtailment/capacity_transcript.txt`에 한 줄을 추가한다. 형식은 `날짜 시작시각 용량/배전망연계분 ...`이다.

@@ -1,9 +1,0 @@
-﻿rule,case,season,model,fixed,model_cut,oracle,gap_closed,curtailed
-A,market,spring,본선 MLP (#24),27.2918,30.7236,31.4402,0.8273,16
-A,market,autumn,본선 MLP (#24),18.1996,19.3421,22.9150,0.2423,13
-A,market,spring,CNN + 출력제어 (#26),27.2918,30.4011,31.4402,0.7495,15
-A,market,autumn,CNN + 출력제어 (#26),18.1996,19.9810,22.9150,0.3778,10
-A,all,spring,본선 MLP (#24),42.8572,47.4628,48.0255,0.8911,16
-A,all,spring,CNN + 출력제어 (#26),42.8572,46.7334,48.0255,0.7500,14
-B,market,autumn,본선 MLP (#24),18.1996,19.7946,22.9150,0.3383,11
-B,market,autumn,CNN + 출력제어 (#26),18.1996,20.2636,22.9150,0.4377,11

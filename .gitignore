@@ -41,6 +41,7 @@ desktop.ini
 
 # ===== Data / Models (용량 큰 파일) =====
 *.pt
+!results/**/model.pt
 *.pth
 *.ckpt
 *.h5
@@ -49,6 +50,3 @@ data/raw/
 
 # 100MB 넘는 원본 CSV (zip으로 커밋, data/README.md 참고)
 data/한국전력거래소_1분단위 대한민국 발전원별 발전량_20260805.csv
-
-# 보관 폴더 안에 로컬로 복사해 둔 데이터 (원본은 루트 data/)
-감축률 프로젝트/data/

@@ -9,9 +9,11 @@ import numpy as np
 import pandas as pd
 
 DATA = Path(__file__).resolve().parents[1] / "data"
-YEAR_2024 = DATA / "market" / "solar_training" / "sources"
-CALENDAR_FILES = [YEAR_2024 / "calendar_2024.csv", DATA / "calendar" / "calendar.csv"]
-DEMAND_FILES = [YEAR_2024 / "demand_hourly.csv", DATA / "market" / "demand_forecast_hourly.csv"]
+CALENDAR_FILES = [DATA / "calendar" / "calendar_2024.csv", DATA / "calendar" / "calendar.csv"]
+DEMAND_FILES = [
+    DATA / "market" / "demand_forecast_2024.csv",
+    DATA / "market" / "demand_forecast_hourly.csv",
+]
 CAPACITY_FILE = DATA / "market" / "solar_audit" / "market_solar_capacity_2024_2025.csv"
 
 NOON_HOURS = (11, 12, 13)  # 구간 시작 기준 11~14시

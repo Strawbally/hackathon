@@ -1,4 +1,12 @@
-# 전기차 낮 충전 할인 달력
+# 공휴일과 전기차 낮 충전 할인 달력
+
+| 파일 | 기간 | 쓰는 곳 |
+|---|---|---|
+| `calendar.csv` | 2024-12-01 ~ 2026-11-30 | 달력 입력, 할인일 비교 |
+| `calendar_2024_mar_nov.csv` | 2024-03-08 ~ 11-30 | 달력 입력. 할인이 없던 해라 `is_discount_2026`은 0 |
+| `calendar_2024.csv` | 2024년 전체 | 어림 수요를 구할 때 쉬는 날 구분 |
+
+아래는 `calendar.csv`의 설명이다.
 
 2024-12-01부터 2026-11-30까지 한국 날짜 기준 하루 한 행이다. 730일 중 공휴일은 41일, 할인 후보일은 122일, 2026년 정책 적용일은 38일이다.
 
@@ -6,7 +14,7 @@
 
 저장소 루트의 로컬 .env에 HOLIDAY_API_KEY를 설정하고 Python 3.12 환경에서 아래 명령을 실행한다. 키는 커밋하지 않는다.
 
-    uv run python scripts/build_calendar.py
+    uv run python scripts/collect/build_calendar.py
 
 [한국천문연구원 특일 정보](https://www.data.go.kr/data/15012690/openapi.do)의 getRestDeInfo를 2024~2026년 연도별로 조회한다. isHoliday가 Y인 날짜만 사용하고 같은 날의 명칭은 슬래시로 합친다. 예를 들어 2025-05-05는 어린이날과 부처님오신날을 모두 표시한다. CSV 인코딩은 UTF-8 BOM이다.
 
@@ -27,7 +35,3 @@
 | 가을 | 2026-09-05 ~ 10-31 | 17 | 09-24, 09-25, 10-05, 10-09 | 21 |
 
 2026-05-01은 [노동절 공휴일 지정 근거](https://www.law.go.kr/nwRvsLsInfoR.do?lsiSeq=285439)와 API 노동절 응답에 따라 포함했다. 봄 17일은 ev-pilot 재구성 및 [봄 실적 보도](https://www.yna.co.kr/view/AKR20260902177400530)와 일치한다. [기후에너지환경부 보도자료](https://www.ev.or.kr/nportal/board/generalView.do?ARTC_ID=25535&boardType=report)에서 봄 시작·종료일 및 가을 기간과 21일을 확인했다.
-
-## 기존 목록 대조
-
-기준 커밋 e77c137의 scripts/discount_day_forecast.py HOLIDAYS에만 있는 날짜는 없다. 달력에 추가된 2026년 날짜는 05-01, 07-17, 08-15, 08-17, 09-24, 09-25, 09-26, 10-03, 10-05, 10-09다. 이 중 08-15 이후는 기존 발전량 관측 범위 밖이다. 기존 예측 코드는 수정하지 않았다.
