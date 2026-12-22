@@ -1,0 +1,9 @@
+﻿file,source,sha256
+kpx-20240630.zip,https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000002987352&fileDetailSn=1,59ecba54ac4dda865e8a533b8bce5d513f48df3d774644105d3e6441f0abacb3
+kpx-20240930.zip,https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003056588&fileDetailSn=1,be2b821e17e346e973308289ea085598525c1330bbd4118af09f8a4a94273137
+kpx-20241231.zip,https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003105457&fileDetailSn=1,32bead3e29269fefdb19fb60c38f96256f3eba0c982f086ee21df4aa5a24cf08
+kpx-20250331.zip,https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003574171&fileDetailSn=1,97c63549d5ad55b2a015efa64cc9e7258da410bcf2a5480c569a543188bb72e9
+kpx-20251231.zip,https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003622505&fileDetailSn=1,9217771e4276be3907f0491d0f91289b93ff25f04537dc73580b865ae082be6b
+kpx-20260930.zip,https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003681877&fileDetailSn=1,e1d6cdd2798eb90c4db90ae76980c36f9db2419f0f055d0830aa934c2b7f253c
+solar_curtailment_labels.csv,https://github.com/Strawbally/hackathon/blob/c88319ef11a7d317dd07714d551765f21c04a2e6/data/market/solar_curtailment_labels.csv,903546ed9435bb64f7f5a17c5439540c6a28c9beae906d5fb5f7ac08eeebfce0
+calendar.csv,https://github.com/Strawbally/hackathon/blob/c88319ef11a7d317dd07714d551765f21c04a2e6/data/calendar/calendar.csv,1698cececeff169e17eae68eae04bc583bd18c27d812bfedcc41cd94548b3eb5
