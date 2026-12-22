@@ -1,5 +1,6 @@
 """기존 정책(주말·공휴일)과 모델이 고른 할인일의 탄소 감축 효율을 같은 일수로 비교한다.
 
+발전량은 전력거래소 시장 거래분만 쓰고 PPA와 자가용(BTM) 태양광은 넣지 않는다.
 충전 1kWh를 그날 저녁(18~22시)에서 낮(11~14시)으로 옮겼을 때 줄어드는 배출량을 잰다.
 실제로 옮겨 간 충전량은 모르므로 1kWh당 값이 기본이고, 총량은 가정을 넣은 값이다.
 
@@ -14,6 +15,7 @@ from joblib import Parallel, delayed
 
 DATA = base.ROOT / "data"
 OUT = base.ROOT / "results" / "carbon_comparison"
+PUBLISHED = base.ROOT / "results" / "curtailment" / "test_decisions.csv"
 VALIDATION = base.ROOT / "results" / "main_by_season" / "validation.csv"
 MINUTE = DATA / "한국전력거래소_1분단위 대한민국 발전원별 발전량_20260805.zip"
 HOURLY = DATA / "generation" / "generation_hourly_20260805_20261027.csv"
@@ -29,6 +31,7 @@ METHODS = {
     "logistic": "choose_logistic",
     "mlp": "choose_mlp",
 }
+COLUMNS = ["solar_label", "label_source", *METHODS.values()]
 SHIFT_MWH_PER_DAY = 10  # 가정. 실제로 옮겨 간 충전량은 공개되지 않았다
 RESAMPLES = 5000
 
@@ -41,7 +44,8 @@ def intensity(generation: pd.DataFrame, factors: pd.Series) -> pd.Series:
 
 def spring_generation() -> pd.DataFrame:
     frame = pd.read_csv(MINUTE, encoding="utf-8-sig", parse_dates=["날짜"]).set_index("날짜")
-    frame = frame.loc["2026-04-18":"2026-05-31"].drop(columns="시장수요(PPA 및 BTM 제외)")
+    frame = frame.loc["2026-04-18":"2026-05-31"]
+    frame = frame.drop(columns=["시장수요(PPA 및 BTM 제외)", *OFF_MARKET])
     # 음수는 양수발전의 충전이나 계측 오차라 발전량으로 세지 않는다.
     return frame.clip(lower=0).resample("h").mean()
 
@@ -93,7 +97,7 @@ def curtailed_solar_saving(hits: int, picked: int, factors: pd.Series) -> float:
 
 
 def compare(
-    season: str, basis: str, picks: pd.DataFrame, saving: pd.DataFrame, factors: pd.Series
+    season: str, model: str, picks: pd.DataFrame, saving: pd.DataFrame, factors: pd.Series
 ) -> tuple[list[dict], pd.DataFrame]:
     days = picks.join(saving, how="left")
     known = days.dropna(subset=["saving"])
@@ -126,36 +130,41 @@ def compare(
         row["gain_vs_policy_percent"] = row["gain_vs_policy"] / policy * 100
         # g/kWh x MWh = kg
         row["assumed_total_kg"] = row["saving"] * SHIFT_MWH_PER_DAY * budget
-    rows = [{"season": season, "basis": basis, **row} for row in rows]
-    days.insert(0, "basis", basis)
+    rows = [{"season": season, "model": model, **row} for row in rows]
+    days.insert(0, "model", model)
     days.insert(0, "season", season)
     return rows, days.reset_index()
 
 
-def main() -> None:
-    factors = pd.read_csv(FACTORS, encoding="utf-8-sig", index_col="source")
-    factors = factors["ipcc_lifecycle_g_per_kwh"].astype(float)
+def published_picks() -> dict[str, pd.DataFrame]:
+    """main에 저장된 선택 결과(730일 표로 학습)."""
+    table = pd.read_csv(PUBLISHED, encoding="utf-8-sig", parse_dates=["date"]).set_index("date")
+    return {season: table.loc[table["season"] == season, COLUMNS] for season in base.SEASONS}
+
+
+def retrained_picks() -> dict[str, pd.DataFrame]:
+    """현재 998일 표로 다시 학습한 모델의 선택."""
     frame = base.load_table()
     validation = pd.read_csv(VALIDATION, encoding="utf-8-sig")
     parts = Parallel(n_jobs=2)(
         delayed(base.test_season)(frame, season, base.best_picks(validation, season))
         for season in base.SEASONS
     )
-    columns = ["solar_label", "label_source", *METHODS.values()]
-    spring, autumn = (decisions[columns] for _, decisions in parts)
-    generation = spring_generation()
-    cases = [
-        ("spring", "market", spring, generation.drop(columns=OFF_MARKET)),
-        ("spring", "with_ppa_btm", spring, generation),
-        ("autumn", "market", autumn, autumn_generation()),
-    ]
+    return {season: table[COLUMNS] for season, (_, table) in zip(base.SEASONS, parts, strict=True)}
+
+
+def main() -> None:
+    factors = pd.read_csv(FACTORS, encoding="utf-8-sig", index_col="source")
+    factors = factors["ipcc_lifecycle_g_per_kwh"].astype(float)
+    models = {"published_730": published_picks(), "retrained_998": retrained_picks()}
+    generation = {"spring": spring_generation(), "autumn": autumn_generation()}
     rows, days = [], []
-    for season, basis, picks, gen in cases:
-        result, table = compare(
-            season, basis, picks, daily_saving(intensity(gen, factors)), factors
-        )
-        rows += result
-        days.append(table)
+    for model, decisions in models.items():
+        for season in base.SEASONS:
+            saving = daily_saving(intensity(generation[season], factors))
+            result, table = compare(season, model, decisions[season], saving, factors)
+            rows += result
+            days.append(table)
     OUT.mkdir(parents=True, exist_ok=True)
     pd.set_option("display.width", 250, "display.max_columns", 30)
     for name, table in (("metrics", pd.DataFrame(rows)), ("daily", pd.concat(days))):
