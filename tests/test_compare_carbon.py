@@ -34,3 +34,13 @@ def test_autumn_split_keeps_total_and_has_no_missing_or_negative_values() -> Non
 def test_curtailed_solar_saving_counts_only_control_days() -> None:
     assert model.curtailed_solar_saving(0, 17, FACTORS) == 0
     assert model.curtailed_solar_saving(17, 17, FACTORS) == pytest.approx(442)
+
+
+def test_spring_uses_market_generation_only() -> None:
+    assert not set(model.spring_generation().columns) & set(model.OFF_MARKET)
+
+
+def test_published_picks_keep_the_policy_budget() -> None:
+    for season, budget in (("spring", 17), ("autumn", 21)):
+        picks = model.published_picks()[season]
+        assert (picks[list(model.METHODS.values())].sum() == budget).all()
