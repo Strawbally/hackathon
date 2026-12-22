@@ -11,12 +11,11 @@
 import numpy as np
 import pandas as pd
 import train_curtailment as base
-from joblib import Parallel, delayed
+from evaluate_by_season import decide
 
 DATA = base.ROOT / "data"
 OUT = base.ROOT / "results" / "carbon_comparison"
 PUBLISHED = base.ROOT / "results" / "curtailment" / "test_decisions.csv"
-VALIDATION = base.ROOT / "results" / "main_by_season" / "validation.csv"
 MINUTE = DATA / "한국전력거래소_1분단위 대한민국 발전원별 발전량_20260805.zip"
 HOURLY = DATA / "generation" / "generation_hourly_20260805_20261027.csv"
 FACTORS = DATA / "reference" / "emission_factors.csv"
@@ -142,21 +141,16 @@ def published_picks() -> dict[str, pd.DataFrame]:
     return {season: table.loc[table["season"] == season, COLUMNS] for season in base.SEASONS}
 
 
-def retrained_picks() -> dict[str, pd.DataFrame]:
-    """현재 998일 표로 다시 학습한 모델의 선택."""
+def saved_model_picks() -> dict[str, pd.DataFrame]:
+    """998일 표로 배워 저장한 모델의 선택. 다시 배우지 않는다."""
     frame = base.load_table()
-    validation = pd.read_csv(VALIDATION, encoding="utf-8-sig")
-    parts = Parallel(n_jobs=2)(
-        delayed(base.test_season)(frame, season, base.best_picks(validation, season))
-        for season in base.SEASONS
-    )
-    return {season: table[COLUMNS] for season, (_, table) in zip(base.SEASONS, parts, strict=True)}
+    return {season: decide(frame, season)[COLUMNS] for season in base.SEASONS}
 
 
 def main() -> None:
     factors = pd.read_csv(FACTORS, encoding="utf-8-sig", index_col="source")
     factors = factors["ipcc_lifecycle_g_per_kwh"].astype(float)
-    models = {"published_730": published_picks(), "retrained_998": retrained_picks()}
+    models = {"saved_998": saved_model_picks(), "published_730": published_picks()}
     generation = {"spring": spring_generation(), "autumn": autumn_generation()}
     rows, days = [], []
     for model, decisions in models.items():
