@@ -1,0 +1,5 @@
+﻿model,days,positives,predicted_days,detected,missed,false_alarms,recall,precision,f1,threshold,average_precision,roc_auc,log_loss,mean_probability,seed_f1_min,seed_f1_max
+day_off_rule,365,77,120,37,40,83,0.4805,0.3083,0.3756,,,,,,,
+radiation,365,77,70,36,41,34,0.4675,0.5143,0.4898,801.4235,0.5169,0.7885,,,,
+logistic,365,77,54,41,36,13,0.5325,0.7593,0.626,0.4216,0.7466,0.8819,0.3244,0.184,,
+mlp,365,77,45,38,39,7,0.4935,0.8444,0.623,0.4382,0.7473,0.8902,0.3315,0.1573,0.5088,0.625
