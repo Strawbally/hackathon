@@ -9,6 +9,7 @@ dependencies = [
     "pandas>=3.1",
     "python-dotenv>=1.0",
     "scikit-learn>=1.10.0",
+    "torch>=2.16.0",
 ]
 
 [dependency-groups]
@@ -32,3 +33,12 @@ quote-style = "double"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# PyTorch는 용량이 작은 CPU 버전만 받는다
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
