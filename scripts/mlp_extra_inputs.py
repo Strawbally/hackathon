@@ -1,4 +1,4 @@
-"""추가 입력 실험: 본선 MLP에 여러 도시 기온과 징검다리 휴일을 넣으면 나아지는지 본다.
+"""추가 입력 실험: 본선 MLP에 기온·징검다리 휴일·습도·체감온도를 넣으면 나아지는지 본다.
 
 본선 코드(mlp_discount_model.py)와 비교 틀(compare_final.py)은 고치지 않고 불러 쓴다.
 날씨는 전날 18시에 확실히 공개된 48시간 전 예보(_d2)만 쓴다. MLP 설정은 #24 그대로 고정한다.
@@ -8,12 +8,17 @@
   temp        : 서울 기온 대신 9개 시도 기온의 단순 평균 (18°C 차이도 이 값으로 계산, 13개)
   bridge      : base + 징검다리 휴일(앞뒤가 모두 쉬는 날인 평일) (14개)
   temp_bridge : 둘 다 (14개)
+--humidity를 붙이면 아래 변형을 base와 비교한다 (EV-Pilot-weather/의 GFS 48시간 전 예보,
+제주를 뺀 16개 시도 낮 11·12·13시 평균)
+  humid          : base + 상대습도 (14개)
+  apparent       : base + 체감온도 (14개)
+  humid_apparent : 둘 다 (15개)
 
 채택 여부는 2025 봄·가을 검증 격차 회수로만 판단한다. 2026 시험은 참고로만 본다.
 시드에 따라 흔들리므로 시드 묶음 5개로 반복한다.
 
-출력: results/mlp/extra_inputs/ (summary.txt, folds.csv, test.csv)
-실행: uv run python scripts/mlp_extra_inputs.py
+출력: results/mlp/extra_inputs/ (summary.txt, folds.csv, test.csv). --humidity면 그 아래 humidity/
+실행: uv run python scripts/mlp_extra_inputs.py [--humidity] (각 약 1분)
 """
 
 import os
@@ -43,6 +48,9 @@ OUT = mm.OUT / "extra_inputs"
 STRICT_ZIP = sic.WEATHER / "previous_runs_strict_hourly.zip"
 SEED_GROUPS = [mm.SEEDS] + [tuple(range(k, k + 5)) for k in (1, 11, 21, 31)]
 VARIANTS = ("base", "temp", "bridge", "temp_bridge")
+HUMIDITY_VARIANTS = ("base", "humid", "apparent", "humid_apparent")
+HUMIDITY_CSV = ci.ROOT / "EV-Pilot-weather" / "gfs_noon_daily.csv"
+HUMIDITY_COLS = {"humid": "land_rh_pct_d2", "apparent": "land_apparent_c_d2"}
 
 
 def mean_temperature() -> pd.Series:
@@ -59,6 +67,12 @@ def bridge_days(off: pd.Series) -> pd.Series:
     return (~rest & around).astype(int)
 
 
+def humidity_features() -> pd.DataFrame:
+    """전국(제주 제외) 낮 상대습도와 체감온도. 48시간 전 예보 열만 읽는다."""
+    h = pd.read_csv(HUMIDITY_CSV, encoding="utf-8-sig", parse_dates=["date"]).set_index("date")
+    return h[list(HUMIDITY_COLS.values())]
+
+
 def variant_inputs(name: str, base: pd.DataFrame, temp: pd.Series) -> tuple:
     x, cols = base.copy(), list(mm.FEATURES)
     if "temp" in name:
@@ -67,6 +81,11 @@ def variant_inputs(name: str, base: pd.DataFrame, temp: pd.Series) -> tuple:
     if "bridge" in name:
         x["bridge"] = bridge_days(x["off"])
         cols.append("bridge")
+    for key, col in HUMIDITY_COLS.items():
+        if key in name.split("_"):
+            x[col] = humidity_features()[col].reindex(x.index)
+            assert x[col].notna().all(), f"{col}에 빠진 날이 있습니다"
+            cols.append(col)
     return x, cols
 
 
@@ -103,13 +122,15 @@ def run_job(job: tuple) -> tuple[list[dict], list[dict]]:
     return folds, tests
 
 
-def summarize(folds: pd.DataFrame, test: pd.DataFrame, bridge: list[str]) -> str:
+def summarize(
+    folds: pd.DataFrame, test: pd.DataFrame, bridge: list[str], variants: tuple[str, ...]
+) -> str:
     lines = ["추가 입력 실험 (48시간 전 예보, 본선 MLP 설정 고정, 시드 묶음 5개 평균)", ""]
     lines.append("1) 2025 검증 격차 회수 (채택 판단 기준)")
     cells = folds.groupby(["variant", "case", "fold"])["gap_closed"].mean()
     per_group = folds.groupby(["variant", "group"])["gap_closed"].mean()
     mae = folds.groupby("variant")["mae"].mean()
-    for v in VARIANTS:
+    for v in variants:
         g = per_group[v]
         detail = " ".join(f"{c}·{f} {x:4.0%}" for (c, f), x in cells[v].items())
         wins = int((g > per_group["base"]).sum())
@@ -122,14 +143,17 @@ def summarize(folds: pd.DataFrame, test: pd.DataFrame, bridge: list[str]) -> str
         lines.append(
             f"  {case} {season}: 고정 {g['fixed'].iloc[0]:.2f} | 상한 {g['oracle'].iloc[0]:.2f}"
         )
-        for v in VARIANTS:
+        for v in variants:
             s = g.loc[g["variant"] == v, "cut"]
             lines.append(f"    {v:<12} {s.mean():.2f} ({s.min():.2f}~{s.max():.2f})")
-    lines += ["", f"징검다리 휴일 {len(bridge)}일: {', '.join(bridge)}"]
+    if "bridge" in variants:
+        lines += ["", f"징검다리 휴일 {len(bridge)}일: {', '.join(bridge)}"]
     return "\n".join(lines) + "\n"
 
 
 def main() -> None:
+    humidity = "--humidity" in sys.argv
+    variants, out = (HUMIDITY_VARIANTS, OUT / "humidity") if humidity else (VARIANTS, OUT)
     y_all = ci.targets()
     with tempfile.TemporaryDirectory() as tmp:
         mm.WEATHER_ZIP = sic.as_d1(STRICT_ZIP, Path(tmp) / "ec.zip")
@@ -137,19 +161,19 @@ def main() -> None:
     temp = mean_temperature()
     jobs = [
         (v, g, *variant_inputs(v, base, temp), y_all)
-        for v in VARIANTS
+        for v in variants
         for g in range(len(SEED_GROUPS))
     ]
-    with ProcessPoolExecutor(max_workers=max(1, min(6, (os.cpu_count() or 2) // 2))) as pool:
+    with ProcessPoolExecutor(max_workers=max(1, min(8, (os.cpu_count() or 2) // 2))) as pool:
         results = list(pool.map(run_job, jobs))
     folds = pd.DataFrame([r for f, _ in results for r in f])
     test = pd.DataFrame([r for _, t in results for r in t])
-    OUT.mkdir(parents=True, exist_ok=True)
-    folds.to_csv(OUT / "folds.csv", index=False, float_format="%.4f")
-    test.to_csv(OUT / "test.csv", index=False, float_format="%.4f")
+    out.mkdir(parents=True, exist_ok=True)
+    folds.to_csv(out / "folds.csv", index=False, float_format="%.4f")
+    test.to_csv(out / "test.csv", index=False, float_format="%.4f")
     flags = bridge_days(base["off"])
-    text = summarize(folds, test, [f"{d:%Y-%m-%d}" for d in flags[flags == 1].index])
-    (OUT / "summary.txt").write_text(text, encoding="utf-8")
+    text = summarize(folds, test, [f"{d:%Y-%m-%d}" for d in flags[flags == 1].index], variants)
+    (out / "summary.txt").write_text(text, encoding="utf-8")
     print(text)
 
 
