@@ -1,0 +1,11 @@
+﻿season,budget,days,positives,model,hits_daily,hits_hindsight,average_precision,roc_auc,log_loss,f1,seed_hits_min,seed_hits_max,seed_hits_mean
+spring,17,44,20,random,7.7273,,,,,,,,
+spring,17,44,20,weekend_rule,12.0,,,,,,,,
+spring,17,44,20,radiation,15.0,15.0,0.9301,0.9375,,,,,
+spring,17,44,20,logistic,15.0,17.0,0.9816,0.9812,0.2766,0.9,,,
+spring,17,44,20,mlp,16.0,17.0,0.9817,0.9833,0.2886,0.9189,15.0,16.0,15.9
+autumn,21,57,21,random,7.7368,,,,,,,,
+autumn,21,57,21,weekend_rule,7.0,,,,,,,,
+autumn,21,57,21,radiation,13.0,12.0,0.6472,0.705,,,,,
+autumn,21,57,21,logistic,14.0,13.0,0.7437,0.7976,1.3125,0.0,,,
+autumn,21,57,21,mlp,12.0,14.0,0.8167,0.8399,1.0089,0.0,11.0,13.0,12.5
