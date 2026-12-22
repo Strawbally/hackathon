@@ -14,9 +14,18 @@ DATA = ROOT / "data"
 OUT = DATA / "processed" / "curtailment_daily.csv"
 
 # 같은 형식의 자료로 기간을 늘릴 때는 목록에 파일을 추가한다. 겹치는 시각이 있으면 오류가 난다.
-CALENDAR_FILES = [DATA / "calendar" / "calendar.csv"]
-WEATHER_FILES = [DATA / "weather" / "previous_runs_strict_hourly.zip"]
-DEMAND_FILES = [DATA / "market" / "demand_forecast_hourly.csv"]
+CALENDAR_FILES = [
+    DATA / "calendar" / "calendar_2024_mar_nov.csv",
+    DATA / "calendar" / "calendar.csv",
+]
+WEATHER_FILES = [
+    DATA / "market" / "solar_training" / "sources" / "ecmwf_ifs025_2024.csv.zip",
+    DATA / "weather" / "previous_runs_strict_hourly.zip",
+]
+DEMAND_FILES = [
+    DATA / "market" / "demand_forecast_2024_mar_nov.csv",
+    DATA / "market" / "demand_forecast_hourly.csv",
+]
 
 DISCOUNT_HOURS = (11, 12, 13)  # 구간 시작 기준 11~14시
 SOLAR_HOURS = tuple(range(9, 16))  # 9~16시
@@ -172,18 +181,17 @@ def build() -> pd.DataFrame:
         calendar_features(calendar),
         demand_features(demand),
     ]
-    frame = frame.join(parts, how="left", validate="one_to_one")
+    # 수요의 선행 7일은 계산에만 사용하고 달력에 있는 날짜만 차례로 결합한다.
+    for part in parts:
+        frame = frame.join(part, how="left", validate="one_to_one")
     for season in FOLDS:
         frame[f"split_{season}"] = split_column(frame["label_known_date"], season)
     fixed = calendar.set_index("date")["is_discount_2026"]
     frame["is_discount_2026"] = fixed.reindex(frame.index)
 
-    demand_columns = [name for name in frame if name.startswith("demand_")]
     # 마지막 공지 뒤의 날은 라벨이 언제 확정되는지 알 수 없어 label_known_date가 비어 있다.
-    if frame.drop(columns=[*demand_columns, "label_known_date"]).isna().any(axis=None):
-        raise ValueError("날씨·달력·라벨에 결측이 있습니다.")
-    if frame[demand_columns].iloc[7:].isna().any(axis=None):
-        raise ValueError("수요예측에 예상하지 못한 결측이 있습니다.")
+    if frame.drop(columns="label_known_date").isna().any(axis=None):
+        raise ValueError("날씨·달력·수요예측·라벨에 결측이 있습니다.")
     return frame
 
 
@@ -193,7 +201,7 @@ def main() -> None:
     numbers = frame.select_dtypes("number").columns
     frame[numbers] = frame[numbers].round(4)
     frame.to_csv(OUT, encoding="utf-8-sig", date_format="%Y-%m-%d", lineterminator="\n")
-    print(f"{OUT.relative_to(ROOT)}: {len(frame)}일, {frame.shape[1]}열")
+    print(f"{OUT.relative_to(ROOT)}: {len(frame)}일, 날짜 포함 {frame.shape[1] + 1}열")
     for season in FOLDS:
         summary = frame.groupby(f"split_{season}")["solar_label"].agg(["count", "sum"])
         print(f"\n[{season}] 일수와 추정 출력제어일\n{summary}")
