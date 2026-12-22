@@ -40,10 +40,26 @@ GitHub main(`aec9213`)의 모델(`scripts/train_curtailment.py`)과 998일 표(2
 - 시험은 계절마다 한 번뿐이고, 이 구간은 전에도 채점한 적이 있다. 이 결과에 맞춰 기준값을 고치면 같은 구간에서는 공정한 성적이 아니다.
 - `results/curtailment/README.md`의 성적은 예전 730일 표로 낸 것이라 여기와 다르다.
 
-## 파일과 재현
+## 저장된 모델
 
-`spring_metrics.csv`와 `autumn_metrics.csv`는 성적, `*_predictions.csv`는 날짜별 예측, `validation.csv`는 후보 설정별 검증 성적이다.
+`spring_model.pt`와 `autumn_model.pt`에 위 결과를 낸 모델이 들어 있다. **다시 학습하지 않아도 같은 결과가 나온다.** 파일마다 MLP 10개(시드별)와 로지스틱 회귀의 가중치, 입력 이름, 표준화 기준, 기준값이 있다. 시험 구간의 날은 배우지 않았다.
+
+아래 명령은 저장된 모델로 채점한다(약 10초).
 
 ```powershell
 uv run python scripts/evaluate_by_season.py
 ```
+
+모델을 처음부터 다시 배워 파일을 덮어쓸 때만 `--train`을 붙인다(약 2분).
+
+```powershell
+uv run python scripts/evaluate_by_season.py --train
+```
+
+다른 날을 예측할 때는 `scripts/` 폴더의 코드에서 `predict(load_model("spring")["mlp"], rows)`를 부른다. `rows`에는 `data/processed/curtailment_daily.csv`와 같은 입력 열이 있어야 한다.
+
+`.gitignore`가 `*.pt`를 막고 있어, 모델을 다시 저장해 새 파일을 만들었다면 `git add -f`로 올린다.
+
+## 파일
+
+`spring_metrics.csv`와 `autumn_metrics.csv`는 성적, `*_predictions.csv`는 날짜별 예측, `validation.csv`는 후보 설정별 검증 성적이다.
