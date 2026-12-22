@@ -18,9 +18,9 @@ def frame() -> pd.DataFrame:
 
 def test_labels_and_calendar_rule(frame: pd.DataFrame) -> None:
     assert len(frame) == 730
-    assert frame["solar_label"].sum() == 126
+    assert frame["solar_label"].sum() == 123
     fixed = frame[frame["is_discount_2026"] == 1]
-    assert fixed.groupby("split_spring")["solar_label"].sum()["test"] == 13
+    assert fixed.groupby("split_spring")["solar_label"].sum()["test"] == 12
     assert fixed.groupby("split_autumn")["solar_label"].sum()["test"] == 7
 
 
@@ -48,8 +48,14 @@ def test_demand_does_not_use_target_day() -> None:
 
 
 @pytest.mark.parametrize("season", ["spring", "autumn"])
-def test_split_is_chronological(frame: pd.DataFrame, season: str) -> None:
+def test_split_uses_only_published_labels(frame: pd.DataFrame, season: str) -> None:
     dates = frame.index.to_series().groupby(frame[f"split_{season}"])
     first, last = dates.min(), dates.max()
-    assert last["train"] < first["val"]
-    assert (first["test"] - last["val"]).days > prep.LABEL_DELAY_DAYS
+    assert last["train"] < first["val"] <= last["val"] < first["test"]
+    learned = frame[frame[f"split_{season}"].isin(["train", "val"])]
+    assert (learned["label_known_date"] < first["test"]).all()
+
+
+def test_overlapping_files_are_rejected() -> None:
+    with pytest.raises(ValueError, match="겹치는"):
+        prep.read_all(prep.CALENDAR_FILES * 2, "date", ["date"])

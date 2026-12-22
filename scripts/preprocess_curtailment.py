@@ -1,6 +1,7 @@
 """날씨 예보·달력·수요예측을 하루 한 행으로 합쳐 출력제어일 예측용 표를 만든다.
 
-입력은 전날 18시에 이미 공개된 값만 쓴다. 설명은 data/processed/README.md에 있다.
+입력은 전날 18시에 이미 공개된 값만 쓴다. 설명은 docs/preprocessing-guide.md에 있다.
+먼저 scripts/build_solar_labels.py로 라벨을 만들어 둬야 한다.
 """
 
 from pathlib import Path
@@ -11,6 +12,11 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 OUT = DATA / "processed" / "curtailment_daily.csv"
+
+# 같은 형식의 자료로 기간을 늘릴 때는 목록에 파일을 추가한다. 겹치는 시각이 있으면 오류가 난다.
+CALENDAR_FILES = [DATA / "calendar" / "calendar.csv"]
+WEATHER_FILES = [DATA / "weather" / "previous_runs_strict_hourly.zip"]
+DEMAND_FILES = [DATA / "market" / "demand_forecast_hourly.csv"]
 
 DISCOUNT_HOURS = (11, 12, 13)  # 구간 시작 기준 11~14시
 SOLAR_HOURS = tuple(range(9, 16))  # 9~16시
@@ -34,8 +40,6 @@ WEATHER_COLUMNS = {
     "precip_d2": "precip",
 }
 
-# 실적이 약 3주 뒤 공개되므로, 시험 시작일에 이미 공개된 라벨만 학습·검증에 쓴다.
-LABEL_DELAY_DAYS = 21
 # 시즌별 (검증 시작, 시험 시작, 시험 끝)
 FOLDS = {
     "spring": ("2026-01-01", "2026-04-18", "2026-05-31"),
@@ -45,6 +49,14 @@ FOLDS = {
 
 def read_csv(path: Path, date_column: str) -> pd.DataFrame:
     return pd.read_csv(path, encoding="utf-8-sig", parse_dates=[date_column])
+
+
+def read_all(paths: list[Path], date_column: str, keys: list[str]) -> pd.DataFrame:
+    """여러 기간의 파일을 이어 붙이고 겹치는 행이 없는지 확인한다."""
+    frame = pd.concat([read_csv(path, date_column) for path in paths], ignore_index=True)
+    if frame.duplicated(keys).any():
+        raise ValueError(f"{[path.name for path in paths]}에 겹치는 {keys}가 있습니다.")
+    return frame.sort_values(keys, ignore_index=True)
 
 
 def site_weights(weights: pd.DataFrame, sites: pd.DataFrame) -> pd.Series:
@@ -129,14 +141,15 @@ def demand_features(demand: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-def split_column(dates: pd.DatetimeIndex, season: str) -> np.ndarray:
-    """시간순 구분. unused는 시험 시작일에 라벨이 아직 없거나 시험 뒤인 날이다."""
+def split_column(known: pd.Series, season: str) -> np.ndarray:
+    """시간순 구분. 시험 시작 전에 공개된 라벨만 train·val에 넣고 나머지는 unused로 둔다."""
+    dates = known.index
     val_start, test_start, test_end = (pd.Timestamp(day) for day in FOLDS[season])
-    last_known = test_start - pd.Timedelta(days=LABEL_DELAY_DAYS)
+    published = (known < test_start).to_numpy()
     return np.select(
         [
-            dates < val_start,
-            (dates >= val_start) & (dates < last_known),
+            published & (dates < val_start),
+            published & (dates >= val_start) & (dates < test_start),
             (dates >= test_start) & (dates <= test_end),
         ],
         ["train", "val", "test"],
@@ -145,25 +158,29 @@ def split_column(dates: pd.DatetimeIndex, season: str) -> np.ndarray:
 
 
 def build() -> pd.DataFrame:
-    labels = read_csv(DATA / "market" / "solar_curtailment_labels.csv", "date").set_index("date")
-    calendar = read_csv(DATA / "calendar" / "calendar.csv", "date")
-    weather = read_csv(DATA / "weather" / "previous_runs_strict_hourly.zip", "time")
-    demand = read_csv(DATA / "market" / "demand_forecast_hourly.csv", "time")
+    calendar = read_all(CALENDAR_FILES, "date", ["date"])
+    weather = read_all(WEATHER_FILES, "time", ["time", "site"])
+    demand = read_all(DEMAND_FILES, "time", ["time"])
     weights = pd.read_csv(DATA / "generation" / "solar_sido_weights.csv", encoding="utf-8-sig")
+    labels = read_csv(DATA / "curtailment" / "solar_labels.csv", "date").set_index("date")
+    labels["label_known_date"] = pd.to_datetime(labels["label_known_date"])
 
-    if weather.duplicated(["time", "site"]).any() or demand["time"].duplicated().any():
-        raise ValueError("시간별 입력에 중복이 있습니다.")
-
-    parts = [weather_features(weather, weights), calendar_features(calendar)]
-    parts.append(demand_features(demand))
-    frame = labels.join(parts, how="left", validate="one_to_one")
+    # 달력에 있는 날이 표의 기간이 된다.
+    frame = labels.reindex(pd.DatetimeIndex(calendar["date"], name="date"))
+    parts = [
+        weather_features(weather, weights),
+        calendar_features(calendar),
+        demand_features(demand),
+    ]
+    frame = frame.join(parts, how="left", validate="one_to_one")
     for season in FOLDS:
-        frame[f"split_{season}"] = split_column(frame.index, season)
+        frame[f"split_{season}"] = split_column(frame["label_known_date"], season)
     fixed = calendar.set_index("date")["is_discount_2026"]
     frame["is_discount_2026"] = fixed.reindex(frame.index)
 
     demand_columns = [name for name in frame if name.startswith("demand_")]
-    if frame.drop(columns=demand_columns).isna().any(axis=None):
+    # 마지막 공지 뒤의 날은 라벨이 언제 확정되는지 알 수 없어 label_known_date가 비어 있다.
+    if frame.drop(columns=[*demand_columns, "label_known_date"]).isna().any(axis=None):
         raise ValueError("날씨·달력·라벨에 결측이 있습니다.")
     if frame[demand_columns].iloc[7:].isna().any(axis=None):
         raise ValueError("수요예측에 예상하지 못한 결측이 있습니다.")
@@ -173,7 +190,9 @@ def build() -> pd.DataFrame:
 def main() -> None:
     frame = build()
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    frame.round(4).to_csv(OUT, encoding="utf-8-sig", date_format="%Y-%m-%d", lineterminator="\n")
+    numbers = frame.select_dtypes("number").columns
+    frame[numbers] = frame[numbers].round(4)
+    frame.to_csv(OUT, encoding="utf-8-sig", date_format="%Y-%m-%d", lineterminator="\n")
     print(f"{OUT.relative_to(ROOT)}: {len(frame)}일, {frame.shape[1]}열")
     for season in FOLDS:
         summary = frame.groupby(f"split_{season}")["solar_label"].agg(["count", "sum"])
