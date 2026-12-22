@@ -1,0 +1,65 @@
+﻿season,model,features,config,epochs,log_loss,average_precision,threshold,f1
+autumn,logistic,weather+calendar+demand,"{""alpha"": 3}",0,0.3124,0.909,0.351,0.8696
+autumn,logistic,weather+calendar,"{""alpha"": 3}",0,0.3125,0.9056,0.4264,0.8
+autumn,logistic,weather+calendar,"{""alpha"": 1}",0,0.3135,0.8917,0.2193,0.8
+autumn,logistic,weather+calendar+demand,"{""alpha"": 10}",0,0.3141,0.915,0.4221,0.8571
+autumn,logistic,weather+calendar,"{""alpha"": 0.3}",0,0.3207,0.8662,0.2376,0.7778
+autumn,logistic,weather+calendar+demand,"{""alpha"": 1}",0,0.3234,0.8846,0.3896,0.8696
+autumn,logistic,weather+calendar,"{""alpha"": 10}",0,0.3263,0.9159,0.2696,0.8333
+autumn,logistic,weather+calendar,"{""alpha"": 0.1}",0,0.3302,0.8567,0.2229,0.7778
+autumn,logistic,weather+calendar+demand,"{""alpha"": 30}",0,0.3333,0.9168,0.3811,0.8571
+autumn,logistic,weather+calendar+demand,"{""alpha"": 0.3}",0,0.3383,0.8717,0.4179,0.8511
+autumn,logistic,weather+calendar,"{""alpha"": 0.03}",0,0.3386,0.8502,0.1967,0.7778
+autumn,logistic,weather+calendar,"{""alpha"": 0.01}",0,0.3441,0.8402,0.3226,0.7755
+autumn,logistic,weather+calendar+demand,"{""alpha"": 0.1}",0,0.3458,0.8574,0.4184,0.8333
+autumn,logistic,weather+calendar+demand,"{""alpha"": 0.03}",0,0.3515,0.8497,0.3917,0.8333
+autumn,logistic,weather+calendar+demand,"{""alpha"": 0.01}",0,0.3553,0.8456,0.3806,0.8333
+autumn,logistic,weather+calendar,"{""alpha"": 30}",0,0.3567,0.919,0.2416,0.84
+autumn,mlp,weather+calendar,"{""hidden"": [16], ""dropout"": 0.3, ""weight_decay"": 0.001}",69,0.2892,0.9131,0.3467,0.8511
+autumn,mlp,weather+calendar,"{""hidden"": [16], ""dropout"": 0.3, ""weight_decay"": 0.1}",69,0.2937,0.9164,0.321,0.8511
+autumn,mlp,weather+calendar,"{""hidden"": [32, 16], ""dropout"": 0.0, ""weight_decay"": 0.1}",18,0.3019,0.9016,0.3389,0.8333
+autumn,mlp,weather+calendar,"{""hidden"": [32, 16], ""dropout"": 0.0, ""weight_decay"": 0.001}",14,0.303,0.9052,0.3269,0.8333
+autumn,mlp,weather+calendar,"{""hidden"": [16], ""dropout"": 0.0, ""weight_decay"": 0.001}",45,0.3031,0.9141,0.3247,0.8511
+autumn,mlp,weather+calendar,"{""hidden"": [16], ""dropout"": 0.0, ""weight_decay"": 0.1}",47,0.309,0.9197,0.2967,0.8511
+autumn,mlp,weather+calendar,"{""hidden"": [32, 16], ""dropout"": 0.3, ""weight_decay"": 0.1}",27,0.3107,0.9162,0.2746,0.8571
+autumn,mlp,weather+calendar,"{""hidden"": [32, 16], ""dropout"": 0.3, ""weight_decay"": 0.001}",20,0.3174,0.9138,0.2625,0.8571
+autumn,mlp,weather+calendar+demand,"{""hidden"": [16], ""dropout"": 0.0, ""weight_decay"": 0.1}",23,0.333,0.9205,0.3704,0.8696
+autumn,mlp,weather+calendar+demand,"{""hidden"": [16], ""dropout"": 0.3, ""weight_decay"": 0.1}",20,0.3351,0.9287,0.3581,0.8889
+autumn,mlp,weather+calendar+demand,"{""hidden"": [32, 16], ""dropout"": 0.0, ""weight_decay"": 0.1}",12,0.3381,0.9301,0.3817,0.8889
+autumn,mlp,weather+calendar+demand,"{""hidden"": [16], ""dropout"": 0.0, ""weight_decay"": 0.001}",14,0.3387,0.918,0.2626,0.8571
+autumn,mlp,weather+calendar+demand,"{""hidden"": [16], ""dropout"": 0.3, ""weight_decay"": 0.001}",18,0.3435,0.9218,0.4166,0.8571
+autumn,mlp,weather+calendar+demand,"{""hidden"": [32, 16], ""dropout"": 0.0, ""weight_decay"": 0.001}",10,0.3455,0.9264,0.3098,0.875
+autumn,mlp,weather+calendar+demand,"{""hidden"": [32, 16], ""dropout"": 0.3, ""weight_decay"": 0.1}",12,0.3706,0.922,0.3234,0.8889
+autumn,mlp,weather+calendar+demand,"{""hidden"": [32, 16], ""dropout"": 0.3, ""weight_decay"": 0.001}",9,0.3825,0.9137,0.3401,0.8636
+spring,logistic,weather+calendar+demand,"{""alpha"": 1}",0,0.3142,0.6905,0.2036,0.7333
+spring,logistic,weather+calendar+demand,"{""alpha"": 0.3}",0,0.3154,0.6645,0.2153,0.6897
+spring,logistic,weather+calendar+demand,"{""alpha"": 0.1}",0,0.3206,0.6441,0.2186,0.6897
+spring,logistic,weather+calendar+demand,"{""alpha"": 0.03}",0,0.3238,0.6431,0.2229,0.6897
+spring,logistic,weather+calendar+demand,"{""alpha"": 3}",0,0.3245,0.6928,0.1973,0.6875
+spring,logistic,weather+calendar+demand,"{""alpha"": 0.01}",0,0.3252,0.6414,0.2226,0.6897
+spring,logistic,weather+calendar,"{""alpha"": 3}",0,0.3416,0.5703,0.3281,0.6087
+spring,logistic,weather+calendar,"{""alpha"": 1}",0,0.3436,0.5389,0.1261,0.5909
+spring,logistic,weather+calendar+demand,"{""alpha"": 10}",0,0.344,0.6971,0.1944,0.6875
+spring,logistic,weather+calendar,"{""alpha"": 10}",0,0.3486,0.5788,0.3006,0.6087
+spring,logistic,weather+calendar,"{""alpha"": 0.3}",0,0.3519,0.5142,0.124,0.6047
+spring,logistic,weather+calendar,"{""alpha"": 0.1}",0,0.3604,0.5135,0.1265,0.5854
+spring,logistic,weather+calendar,"{""alpha"": 30}",0,0.3649,0.602,0.2274,0.6154
+spring,logistic,weather+calendar,"{""alpha"": 0.03}",0,0.365,0.5032,0.1279,0.5854
+spring,logistic,weather+calendar+demand,"{""alpha"": 30}",0,0.3657,0.6787,0.242,0.6667
+spring,logistic,weather+calendar,"{""alpha"": 0.01}",0,0.3675,0.5019,0.1283,0.5854
+spring,mlp,weather+calendar+demand,"{""hidden"": [16], ""dropout"": 0.3, ""weight_decay"": 0.1}",57,0.3399,0.6769,0.1639,0.6667
+spring,mlp,weather+calendar+demand,"{""hidden"": [16], ""dropout"": 0.0, ""weight_decay"": 0.1}",39,0.3406,0.6625,0.258,0.6154
+spring,mlp,weather+calendar+demand,"{""hidden"": [16], ""dropout"": 0.0, ""weight_decay"": 0.001}",39,0.3442,0.6604,0.2245,0.6207
+spring,mlp,weather+calendar+demand,"{""hidden"": [16], ""dropout"": 0.3, ""weight_decay"": 0.001}",26,0.3457,0.6764,0.1605,0.6667
+spring,mlp,weather+calendar,"{""hidden"": [16], ""dropout"": 0.0, ""weight_decay"": 0.1}",15,0.3486,0.6319,0.1293,0.5854
+spring,mlp,weather+calendar,"{""hidden"": [16], ""dropout"": 0.3, ""weight_decay"": 0.1}",15,0.3489,0.6332,0.1309,0.5854
+spring,mlp,weather+calendar,"{""hidden"": [16], ""dropout"": 0.0, ""weight_decay"": 0.001}",13,0.3494,0.6082,0.1249,0.5714
+spring,mlp,weather+calendar,"{""hidden"": [16], ""dropout"": 0.3, ""weight_decay"": 0.001}",15,0.3501,0.6182,0.3206,0.5833
+spring,mlp,weather+calendar,"{""hidden"": [32, 16], ""dropout"": 0.3, ""weight_decay"": 0.1}",8,0.3607,0.6774,0.3369,0.6364
+spring,mlp,weather+calendar,"{""hidden"": [32, 16], ""dropout"": 0.0, ""weight_decay"": 0.1}",9,0.3612,0.6147,0.3109,0.5833
+spring,mlp,weather+calendar,"{""hidden"": [32, 16], ""dropout"": 0.0, ""weight_decay"": 0.001}",9,0.3621,0.6111,0.1534,0.5714
+spring,mlp,weather+calendar,"{""hidden"": [32, 16], ""dropout"": 0.3, ""weight_decay"": 0.001}",8,0.363,0.6785,0.3425,0.6364
+spring,mlp,weather+calendar+demand,"{""hidden"": [32, 16], ""dropout"": 0.0, ""weight_decay"": 0.1}",7,0.3652,0.642,0.2711,0.6087
+spring,mlp,weather+calendar+demand,"{""hidden"": [32, 16], ""dropout"": 0.0, ""weight_decay"": 0.001}",7,0.3664,0.6356,0.1694,0.6061
+spring,mlp,weather+calendar+demand,"{""hidden"": [32, 16], ""dropout"": 0.3, ""weight_decay"": 0.1}",11,0.3709,0.6528,0.1632,0.6061
+spring,mlp,weather+calendar+demand,"{""hidden"": [32, 16], ""dropout"": 0.3, ""weight_decay"": 0.001}",11,0.3733,0.6489,0.1651,0.6061

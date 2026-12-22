@@ -1,0 +1,5 @@
+﻿season,model,days,positives,predicted_days,detected,missed,false_alarms,f1,threshold,average_precision
+autumn,day_off_rule,57,21,21,7,14,14,0.3333,,
+autumn,radiation,57,21,5,4,17,1,0.3077,793.7779,0.6472
+autumn,logistic,57,21,7,6,15,1,0.4286,0.351,0.6792
+autumn,mlp,57,21,1,1,20,0,0.0909,0.3467,0.8221
