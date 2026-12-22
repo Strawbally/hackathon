@@ -1,64 +1,38 @@
-# data
+# 데이터
 
-공공데이터포털에서 받은 한국전력거래소 원본 데이터입니다. 원본은 수정하지 말고, 가공한 결과는 다른 폴더나 파일로 저장하세요.
+모두 공개 데이터이며, 재현에 필요한 파일은 저장소에 들어 있다. 원본은 고치지 않고 가공한 결과를 따로 저장한다.
 
-| 파일 | 기간 | 단위 | 내용 |
+| 파일 | 내용 | 출처 | 쓰는 곳 |
 |---|---|---|---|
-| `한국전력거래소_1분단위 대한민국 발전원별 발전량_20260805.zip` | 2024-12-01 ~ 2026-08-05 | 1분, MW | 발전원별(수력·유류·유연탄·원자력·양수·가스·국내탄·태양광·풍력·신에너지 등) 발전량과 시장수요. 압축 안에 CSV 1개(약 88만 행) |
-| `한국전력거래소_시간별 발전량_20211231.csv` | 2017-01-01 ~ 2021-12-31 | 1시간, MWh | 전체 발전량만 (발전원 구분 없음). 열: 거래일, 1시~24시 |
-| `한국전력거래소_연료원별 시간대별 설비용량 및 전력거래량_20231231.csv` | 2023-01-01 ~ 2023-12-31 | 1시간, MW·MWh | 연료원(한글 이름 21종: 원자력·유연탄·무연탄·LNG·중유·양수·태양광·풍력 등)별 설비용량·전력거래량 |
-| `한국전력거래소_연료원별 시간대별 설비용량 및 전력거래량_20241231(신재생).csv` | 2024-01-01 ~ 2024-12-31 | 1시간, MW·MWh | **신재생 13종만** (태양광·풍력·수력·바이오 등). 원자력·석탄·LNG가 없어 이 파일만으로는 탄소집약도를 계산할 수 없음 |
-| `한국전력거래소_연료원별 시간대별 설비용량 및 전력거래량_20251231.zip` | 2025-01-01 ~ 2025-12-31 | 1시간, MW·MWh | 연료원 코드(숫자)별 설비용량·전력거래량 CSV와 활용 안내서 PDF(연료원 코드표 포함) |
-| `open_meteo_forecast_hourly.csv` | 2024-12-01 ~ 2026-12-20 | 1시간 | Open-Meteo 과거 예보(Historical Forecast API). 나주·군산·서산·안동·서울의 일사량(W/m²)·운량(%)·기온(°C). `scripts/fetch_weather.py`로 다시 받을 수 있음. 실제 하루 전 예보보다 조금 더 정확할 수 있음 |
+| `processed/curtailment_daily.csv` | **모델 학습표.** 하루 한 행, 998일 | 아래 자료를 `preprocess_curtailment.py`로 합침 | 학습, 평가 |
+| `curtailment/` | **정답.** 공지 172건의 제어 용량과 최종 정답 | [전력거래소 출력제어 게시판](https://www.kpx.or.kr/board.es?mid=a10109050000&bid=0216) | 정답 |
+| `market/solar_audit/` | 발전원별 공식 출력제어 실적 | [공공데이터포털 15132422](https://www.data.go.kr/data/15132422/fileData.do) | 정답 |
+| `weather/` | 10개 지점의 48시간 전 예보 | [Open-Meteo Previous Runs](https://open-meteo.com/en/docs/previous-runs-api) (ECMWF, CC BY 4.0) | 날씨 입력 |
+| `calendar/` | 공휴일과 실제 할인일 | [한국천문연구원 특일 정보](https://www.data.go.kr/data/15012690/openapi.do) | 달력 입력 |
+| `market/demand_forecast_*.csv` | 육지 하루 전 수요예측 | [전력거래소](https://www.kpx.or.kr/pssInland.es?mid=a10404090100) | 수급 입력 |
+| `한국전력거래소_연료원별 … _20241231(신재생).csv`, `…_20251231.zip` | 연료원별 설비 용량 | [공공데이터포털 15127395](https://www.data.go.kr/data/15127395/fileData.do) | 태양광 설비 용량 |
+| `generation/solar_sido_weights.csv` | 시도별 태양광 비중 | [공공데이터포털 15160189](https://www.data.go.kr/data/15160189/fileData.do) | 예보 가중평균 |
+| `한국전력거래소_1분단위 … _20260805.zip` | 발전원별 1분 발전량 | [공공데이터포털 15179196](https://www.data.go.kr/data/15179196/fileData.do) | 탄소 비교(봄) |
+| `generation/generation_hourly_*.csv` | 발전원별 시간 발전량 | [공공데이터포털 15106744](https://www.data.go.kr/data/15106744/openapi.do) | 탄소 비교(가을) |
+| `reference/` | 배출계수, 충전 할인 조사 | IPCC AR5 등 | 탄소 비교 |
 
-2023·2024 파일은 공공데이터포털 [15127395](https://www.data.go.kr/data/15127395/fileData.do) 페이지의 "과거 데이터"에서 받았습니다.
+자세한 열 설명과 주의할 점은 각 폴더의 `README.md`에 있다.
 
-### 추가로 받는 데이터 (폴더별)
+## 형식
 
-역할 분담과 파일 형식은 [`docs/data-collection-spec.md`](../docs/data-collection-spec.md)에 있습니다. 자세한 설명은 각 폴더의 `README.md`에 담당자가 씁니다. **이 파일(`data/README.md`)은 고치지 마세요** (여러 명이 같은 표를 고치면 충돌납니다).
+- 정리한 CSV는 UTF-8 BOM(`encoding="utf-8-sig"`)이다. 2024년 연료원별 원본만 CP949다.
+- 시각은 한국 시간, 구간 시작 기준이다. `11:00`은 11~12시다.
+- ZIP은 풀지 않아도 코드가 바로 읽는다.
 
-| 폴더 | 내용 | 담당 |
+## 원본 다시 받기
+
+재현에는 필요 없다. 새 기간을 받을 때만 `scripts/collect/`의 코드를 쓴다. 받은 원본은 Git에서 제외된 `data/raw/`에 저장된다.
+
+| 코드 | 받는 것 | API 키 (`.env`) |
 |---|---|---|
-| `weather/` | 전날 날씨 예보 (Open-Meteo Previous Runs, 10개 지점) | A (#8) |
-| `generation/` | 2026-08 이후 발전원별 발전량, 시도별 태양광 비중 | B (#9) |
-| `market/` | 육지 SMP, 하루 전 수요예측, 출력제어 일자 | C (#10) |
-| `calendar/` | 공휴일·실제 할인일 달력 | D (#11) |
-| `reference/` | 발전원별 배출계수, 충전 할인 소비자 반응 근거 | D (#11) |
-
-### 기간별로 쓸 수 있는 발전원별 데이터
-
-| 기간 | 출처 | 비고 |
-|---|---|---|
-| 2023년 | `_20231231.csv` | 전 연료원 |
-| 2024-01 ~ 2024-11 | 없음 | 신재생만 있음. 화력·원자력은 오픈API [15106744](https://www.data.go.kr/data/15106744/openapi.do)로 날짜별 조회 필요 |
-| 2024-12 ~ 2026-08 | 1분 단위 zip | 계통 기준 발전량(MW)이라 거래량(송전단, MWh)과 기준이 다름 |
-| 2025년 | `_20251231.zip` | 전 연료원 (거래량 기준) |
-
-### 파일마다 다른 점
-
-- 연료원 열 이름: 2023 `연료원`(한글), 2024 `원료원`(한글), 2025 `fuel_code`(숫자 코드, PDF 코드표 참고)
-- 2023 파일은 열 이름 앞뒤에 공백이 있음 → `df.columns = df.columns.str.strip()`
-
-## 압축 풀기
-
-1분 단위 CSV는 137MB라 GitHub 한 파일 제한(100MB)을 넘어서 zip으로 올렸습니다. 받은 뒤 `data/` 안에 풀면 됩니다.
-
-```powershell
-Expand-Archive "data/한국전력거래소_1분단위 대한민국 발전원별 발전량_20260805.zip" -DestinationPath data
-```
-
-풀어낸 CSV는 `.gitignore`에 등록되어 있어 다시 커밋되지 않습니다. 압축을 풀지 않고 바로 읽어도 됩니다.
-
-```python
-import pandas as pd
-
-df = pd.read_csv(
-    "data/한국전력거래소_1분단위 대한민국 발전원별 발전량_20260805.zip",
-    parse_dates=["날짜"],
-)
-```
-
-## 인코딩
-
-- 1분 단위 CSV, 2025년 연료원별 CSV: UTF-8 (BOM 포함) → `encoding="utf-8-sig"`
-- 시간별 발전량 CSV(2017~2021), 2023·2024 연료원별 CSV: CP949 → `encoding="cp949"`
+| `fetch_weather.py --strict` | 48시간 전 예보 | 없음 |
+| `fetch_market.py` | 수요예측, 출력제어 공지 목록 | 없음 |
+| `fetch_curtailment_notices.py` | 공지 본문과 용량표 이미지 | 없음 |
+| `solar_sido_weights.py` | 시도별 태양광 비중 (원본 ZIP은 직접 받음) | 없음 |
+| `fetch_kpx_generation.py` | 발전원별 시간 발전량 | `KPX_API_KEY` |
+| `build_calendar.py` | 공휴일 달력 | `HOLIDAY_API_KEY` |

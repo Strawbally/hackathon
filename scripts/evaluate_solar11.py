@@ -10,19 +10,19 @@
 
 import argparse
 import json
+import os
 
+import discount_days as picker
 import numpy as np
 import pandas as pd
 import torch
-import train_curtailment as team
 import train_solar as solar
-from evaluate_by_season import score
 from joblib import Parallel, delayed
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score
 from sklearn.preprocessing import StandardScaler
 
-OUT = team.ROOT / "results" / "solar11_by_season"
+OUT = solar.ROOT / "results" / "solar11_by_season"
 MODEL = OUT / "model.pt"
 MODELS = ("logistic", "mlp")
 
@@ -43,17 +43,16 @@ def chosen_settings() -> dict[str, dict]:
     }
 
 
-def windows(season: str) -> tuple[pd.DataFrame, pd.DatetimeIndex]:
+def windows(frame: pd.DataFrame, season: str) -> tuple[pd.DataFrame, pd.DatetimeIndex]:
     """대표 시험 구간의 표와, 점수 분포를 짐작하는 데 쓰는 전년도 같은 기간."""
-    table = team.load_table()
-    return team.split_rows(table, season, "test"), team.reference_rows(table, season).index
+    return picker.test_rows(frame, season), picker.reference_rows(frame, season).index
 
 
 def fit(rows: pd.DataFrame, picks: dict[str, dict]) -> dict:
     y = rows["solar_label"].to_numpy(float)
     scaler = StandardScaler().fit(rows[solar.FEATURES].to_numpy(float))
     x = scaler.transform(rows[solar.FEATURES].to_numpy(float))
-    linear = LogisticRegression(C=picks["logistic"]["config"]["C"], max_iter=5000).fit(x, y)
+    linear = LogisticRegression(alpha=1 / picks["logistic"]["config"]["C"], max_iter=5000).fit(x, y)
     *_, (_, weights) = solar.train_mlp(x, y, picks["mlp"]["config"], picks["mlp"]["epochs"])
     return {
         "trained_days": len(rows),
@@ -71,7 +70,7 @@ def fit(rows: pd.DataFrame, picks: dict[str, dict]) -> dict:
 def train(frame: pd.DataFrame, workers: int) -> None:
     """예측할 날마다 쓸 수 있던 정답으로 배운 모델과, 모든 날로 배운 최신 모델을 저장한다."""
     picks = chosen_settings()
-    parts = [windows(season) for season in team.SEASONS]
+    parts = [windows(frame, season) for season in picker.SEASONS]
     days = [day for test, past in parts for day in (*test.index, *past)]
     rows = {day: solar.published(frame, day) for day in days}
     unique = {len(part): part for part in rows.values()}
@@ -119,7 +118,7 @@ def daily_scores(saved: dict, frame: pd.DataFrame, days: pd.DatetimeIndex, name:
 def decide(frame: pd.DataFrame, season: str) -> pd.DataFrame:
     """시험 구간의 점수와, 정책과 같은 일수로 하루씩 고른 할인일."""
     saved = load_model()
-    test, past = windows(season)
+    test, past = windows(frame, season)
     days = test[["solar_label", "label_source", "is_discount_2026"]].copy()
     days.insert(0, "season", season)
     budget = int(test["is_discount_2026"].sum())
@@ -131,7 +130,7 @@ def decide(frame: pd.DataFrame, season: str) -> pd.DataFrame:
             for part in (test.index, past)
         )
         days[f"score_{name}"] = now
-        days[f"choose_{name}"] = team.decide_daily(now, before, budget).astype(int)
+        days[f"choose_{name}"] = picker.decide_daily(now, before, budget).astype(int)
     return days
 
 
@@ -143,7 +142,7 @@ def evaluate(frame: pd.DataFrame, season: str) -> tuple[pd.DataFrame, pd.DataFra
     y = days["solar_label"].to_numpy(int)
     size = {"season": season, "days": len(y), "positives": int(y.sum())}
     day_off = frame.loc[days.index, "is_day_off"].to_numpy(bool)
-    rows = [{**size, "model": "day_off_rule", **score(y, day_off)}]
+    rows = [{**size, "model": "day_off_rule", **solar.detection(y, day_off)}]
     for name, cut in cuts.items():
         values = days[f"score_{name}"].to_numpy()
         days[f"predict_{name}"] = (values >= cut).astype(int)
@@ -151,7 +150,7 @@ def evaluate(frame: pd.DataFrame, season: str) -> tuple[pd.DataFrame, pd.DataFra
             {
                 **size,
                 "model": name,
-                **score(y, values >= cut),
+                **solar.detection(y, values >= cut),
                 "threshold": cut,
                 "average_precision": average_precision_score(y, values),
             }
@@ -162,12 +161,12 @@ def evaluate(frame: pd.DataFrame, season: str) -> tuple[pd.DataFrame, pd.DataFra
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--train", action="store_true", help="모델을 다시 배워 저장한다")
-    parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--workers", type=int, default=min(6, os.cpu_count() or 1))
     args = parser.parse_args()
     frame = solar.load_table()
     if args.train:
         train(frame, args.workers)
-    results = [evaluate(frame, season) for season in team.SEASONS]
+    results = [evaluate(frame, season) for season in picker.SEASONS]
     for name, parts in zip(("metrics", "predictions"), zip(*results, strict=True), strict=True):
         table = pd.concat(parts)
         numbers = table.select_dtypes("number").columns

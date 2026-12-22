@@ -1,8 +1,0 @@
-﻿source,rows,start,end,sites,duplicate_keys,missing_cells
-smp_hourly.csv,17520,2024-12-01 00:00,2026-11-30 23:00,,0,0
-demand_forecast_hourly.csv,17520,2024-12-01 00:00,2026-11-30 23:00,,0,0
-calendar.csv,730,2024-12-01,2026-11-30,,0,0
-generation_hourly_20260805_20261027.csv,2016,2026-08-05 00:00,2026-10-27 23:00,,0,0
-previous_runs_strict_gfs_hourly.zip,175200,2024-12-01 00:00,2026-11-30 23:00,10,0,0
-previous_runs_strict_hourly.zip,175200,2024-12-01 00:00,2026-11-30 23:00,10,0,0
-한국전력거래소_1분단위 대한민국 발전원별 발전량_20260805.zip,881702,2024-12-01 00:00:00,2026-08-05 16:51:00,,1,232

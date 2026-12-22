@@ -4,7 +4,7 @@ emission_factors.csv는 1분 발전량의 12개 열과 같은 순서다. source�
 
 ## 전과정 기준
 
-ipcc_lifecycle_g_per_kwh는 팀 명세에 따라 scripts/discount_day_forecast.py의 EF 값을 재현한다. 단위는 gCO₂eq/kWh다. [IPCC AR5 WGIII 부록 III 표 A.III.2](https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf#page=7)의 기술별 중앙값과 팀 가정이 섞여 있다. 유류 650, 양수 0, 기타 490은 해당 발전원의 IPCC 공인값으로 인용하지 않는다. 국내탄은 미분탄, 풍력은 육상, 태양광은 모두 사업용으로 대표했다. BTM은 거래 구분이므로 지붕형과 동일하다고 단정할 수 없다.
+ipcc_lifecycle_g_per_kwh는 팀 명세에 따라 초기 분석 코드의 배출계수를 옮긴 값이다. 단위는 gCO₂eq/kWh다. [IPCC AR5 WGIII 부록 III 표 A.III.2](https://www.ipcc.ch/site/assets/uploads/2018/02/ipcc_wg3_ar5_annex-iii.pdf#page=7)의 기술별 중앙값과 팀 가정이 섞여 있다. 유류 650, 양수 0, 기타 490은 해당 발전원의 IPCC 공인값으로 인용하지 않는다. 국내탄은 미분탄, 풍력은 육상, 태양광은 모두 사업용으로 대표했다. BTM은 거래 구분이므로 지붕형과 동일하다고 단정할 수 없다.
 
 ## 직접 연소 기준
 

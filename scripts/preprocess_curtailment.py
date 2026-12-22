@@ -19,11 +19,11 @@ CALENDAR_FILES = [
     DATA / "calendar" / "calendar.csv",
 ]
 WEATHER_FILES = [
-    DATA / "market" / "solar_training" / "sources" / "ecmwf_ifs025_2024.csv.zip",
+    DATA / "weather" / "previous_runs_strict_2024.csv.zip",
     DATA / "weather" / "previous_runs_strict_hourly.zip",
 ]
 DEMAND_FILES = [
-    DATA / "market" / "demand_forecast_2024_mar_nov.csv",
+    DATA / "market" / "demand_forecast_2024.csv",
     DATA / "market" / "demand_forecast_hourly.csv",
 ]
 

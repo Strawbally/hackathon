@@ -1,9 +1,0 @@
-# 줄바꿈 통일 (Windows/Mac 혼용 팀용)
-* text=auto eol=lf
-*.bat text eol=crlf
-*.ps1 text eol=crlf
-*.png binary
-*.jpg binary
-*.pdf binary
-# 원본 데이터는 줄바꿈 변환 없이 그대로 저장
-data/** -text

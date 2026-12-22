@@ -10,6 +10,7 @@ forward : 과거로만 배워 최근 1년(2025-12-01 ~ 2026-11-30)을 하루씩 
 
 import argparse
 import json
+import os
 from collections.abc import Callable, Iterator
 from itertools import product
 from pathlib import Path
@@ -51,6 +52,7 @@ MLP_GRID = [{"hidden": h, "weight_decay": w} for h, w in product((8, 16), (0.01,
 LOGISTIC_GRID = [{"C": c} for c in (0.01, 0.03, 0.1, 0.3, 1.0, 3.0)]
 SEEDS = 10
 LEARNING_RATE = 0.01
+RESAMPLES = 5000
 CHUNKS = 4  # 설정마다 기간을 나눠 동시에 계산한다. 결과는 나누지 않은 것과 같다.
 
 
@@ -117,7 +119,7 @@ def fit_predict(
     x, ahead = (scaler.transform(part[FEATURES].to_numpy(float)) for part in (rows, new))
     if model == "mlp":
         return fit_mlp(x, y, ahead, config)
-    fitted = LogisticRegression(C=config["C"], max_iter=5000).fit(x, y)
+    fitted = LogisticRegression(alpha=1 / config["C"], max_iter=5000).fit(x, y)
     return {0: fitted.predict_proba(ahead)[:, 1][None]}
 
 
@@ -204,9 +206,31 @@ def evaluate(frame: pd.DataFrame, settings: dict[tuple, dict[int, np.ndarray]]) 
     return validation, pd.DataFrame(results), predictions.reset_index()
 
 
+def f1_intervals(predictions: pd.DataFrame) -> pd.DataFrame:
+    """MLP와 다른 모델의 F1 차이. 주 단위로 다시 뽑아 95% 구간을 구한다."""
+    y = predictions["solar_label"].to_numpy()
+    week = np.arange(len(y)) // 7
+    draws = np.random.default_rng(0).integers(0, week[-1] + 1, (RESAMPLES, week[-1] + 1))
+
+    def resampled(name: str) -> tuple[float, np.ndarray]:
+        called = predictions[f"predict_{name}"].to_numpy()
+        hits, total = np.bincount(week, y * called), np.bincount(week, y + called)
+        return 2 * hits.sum() / total.sum(), 2 * hits[draws].sum(axis=1) / total[draws].sum(axis=1)
+
+    ours, our_draws = resampled("mlp")
+    rows = []
+    for other in ("radiation", "logistic"):
+        theirs, their_draws = resampled(other)
+        low, high = np.percentile(our_draws - their_draws, [2.5, 97.5])
+        rows.append({"compared_with": other, "f1_gain": ours - theirs, "low": low, "high": high})
+    return pd.DataFrame(rows)
+
+
 def save(table: pd.DataFrame, name: str) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    table.round(4).to_csv(OUT / name, index=False, encoding="utf-8-sig", lineterminator="\n")
+    numbers = table.select_dtypes("number").columns
+    table = table.assign(**{column: table[column].round(4) for column in numbers})
+    table.to_csv(OUT / name, index=False, encoding="utf-8-sig", lineterminator="\n")
 
 
 JOBS = [("mlp", c) for c in MLP_GRID] + [("logistic", c) for c in LOGISTIC_GRID]
@@ -344,6 +368,7 @@ def run_forward(frame: pd.DataFrame, workers: int) -> None:
     save(validation, "forward_validation.csv")
     save(results, "forward_metrics.csv")
     save(predictions, "forward_predictions.csv")
+    save(f1_intervals(predictions), "forward_intervals.csv")
     print(validation.groupby("model").head(2).round(3).to_string(index=False))
     print(results.round(3).to_string(index=False))
 
@@ -351,7 +376,7 @@ def run_forward(frame: pd.DataFrame, workers: int) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("stage", nargs="?", default="train", choices=["train", "forward"])
-    parser.add_argument("--workers", type=int, default=12)
+    parser.add_argument("--workers", type=int, default=min(12, os.cpu_count() or 1))
     args = parser.parse_args()
     pd.set_option("display.width", 220, "display.max_columns", 30)
     (run_train if args.stage == "train" else run_forward)(load_table(), args.workers)

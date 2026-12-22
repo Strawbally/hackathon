@@ -8,16 +8,14 @@
 가정과 결과 해석은 results/carbon_comparison/README.md에 있다.
 """
 
-import evaluate_by_season as inputs16
-import evaluate_solar11 as inputs11
+import discount_days as picker
+import evaluate_solar11 as model
 import numpy as np
 import pandas as pd
-import train_curtailment as base
 import train_solar as solar
 
-DATA = base.ROOT / "data"
-OUT = base.ROOT / "results" / "carbon_comparison"
-PUBLISHED = base.ROOT / "results" / "curtailment" / "test_decisions.csv"
+DATA = solar.ROOT / "data"
+OUT = solar.ROOT / "results" / "carbon_comparison"
 MINUTE = DATA / "한국전력거래소_1분단위 대한민국 발전원별 발전량_20260805.zip"
 HOURLY = DATA / "generation" / "generation_hourly_20260805_20261027.csv"
 FACTORS = DATA / "reference" / "emission_factors.csv"
@@ -98,7 +96,7 @@ def curtailed_solar_saving(hits: int, picked: int, factors: pd.Series) -> float:
 
 
 def compare(
-    season: str, model: str, picks: pd.DataFrame, saving: pd.DataFrame, factors: pd.Series
+    season: str, picks: pd.DataFrame, saving: pd.DataFrame, factors: pd.Series
 ) -> tuple[list[dict], pd.DataFrame]:
     days = picks.join(saving, how="left")
     known = days.dropna(subset=["saving"])
@@ -131,46 +129,24 @@ def compare(
         row["gain_vs_policy_percent"] = row["gain_vs_policy"] / policy * 100
         # g/kWh x MWh = kg
         row["assumed_total_kg"] = row["saving"] * SHIFT_MWH_PER_DAY * budget
-    rows = [{"season": season, "model": model, **row} for row in rows]
-    days.insert(0, "model", model)
+    rows = [{"season": season, **row} for row in rows]
     days.insert(0, "season", season)
     return rows, days.reset_index()
-
-
-def published_picks() -> dict[str, pd.DataFrame]:
-    """main에 저장된 선택 결과(730일 표로 학습)."""
-    table = pd.read_csv(PUBLISHED, encoding="utf-8-sig", parse_dates=["date"]).set_index("date")
-    return {season: table.loc[table["season"] == season, COLUMNS] for season in base.SEASONS}
-
-
-def solar11_picks() -> dict[str, pd.DataFrame]:
-    """대표 모델(입력 11개)의 선택. 저장된 모델을 쓰고 다시 배우지 않는다."""
-    frame = solar.load_table()
-    return {season: inputs11.decide(frame, season)[COLUMNS] for season in base.SEASONS}
-
-
-def inputs16_picks() -> dict[str, pd.DataFrame]:
-    """이전 대표 모델(입력 16개, 계절별 학습)의 선택."""
-    frame = base.load_table()
-    return {season: inputs16.decide(frame, season)[COLUMNS] for season in base.SEASONS}
 
 
 def main() -> None:
     factors = pd.read_csv(FACTORS, encoding="utf-8-sig", index_col="source")
     factors = factors["ipcc_lifecycle_g_per_kwh"].astype(float)
-    models = {
-        "inputs11": solar11_picks(),
-        "inputs16": inputs16_picks(),
-        "published_730": published_picks(),
-    }
+    frame = solar.load_table()
     generation = {"spring": spring_generation(), "autumn": autumn_generation()}
     rows, days = [], []
-    for model, decisions in models.items():
-        for season in base.SEASONS:
-            saving = daily_saving(intensity(generation[season], factors))
-            result, table = compare(season, model, decisions[season], saving, factors)
-            rows += result
-            days.append(table)
+    for season in picker.SEASONS:
+        # 저장된 모델의 선택을 쓰고 다시 배우지 않는다.
+        picks = model.decide(frame, season)[COLUMNS]
+        saving = daily_saving(intensity(generation[season], factors))
+        result, table = compare(season, picks, saving, factors)
+        rows += result
+        days.append(table)
     OUT.mkdir(parents=True, exist_ok=True)
     pd.set_option("display.width", 250, "display.max_columns", 30)
     for name, table in (("metrics", pd.DataFrame(rows)), ("daily", pd.concat(days))):

@@ -1,5 +1,0 @@
-﻿season,model,days,positives,predicted_days,detected,missed,false_alarms,f1,threshold,average_precision
-spring,day_off_rule,44,20,17,12,8,5,0.6486,,
-spring,radiation,44,20,31,20,0,11,0.7843,663.6678,0.9301
-spring,logistic,44,20,22,18,2,4,0.8571,0.2036,0.9753
-spring,mlp,44,20,25,20,0,5,0.8889,0.1639,0.9897
