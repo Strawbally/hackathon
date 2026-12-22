@@ -64,7 +64,7 @@ uv run pytest tests/test_build_solar_labels.py tests/test_preprocess_curtailment
 
 2024-03-08부터 11-30까지 268일을 추가했다. 이 구간에 11~14시 태양광 출력제어일이 25일 있다. 12월 이후와 같은 방식으로 전처리하며, 기존 확장판의 정답이나 21일 고정 분할은 사용하지 않는다.
 
-- [ECMWF 예보](../data/weather/ecmwf_ifs025_2024.csv.zip)는 [Open-Meteo Previous Runs](https://open-meteo.com/en/docs/previous-runs-api)의 `ecmwf_ifs025` 48시간 전 예보다. 기존 [10개 지점](../data/weather/README.md)에서 일사량까지 갖춰진 3월 8일부터 매일 09~16시 7개 구간을 사용한다(18,760행). 일사량과 강수량은 API 시각을 한 시간 당겨 구간 시작에 맞췄다. [Open-Meteo 제공, CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- [ECMWF 예보](../data/market/solar_training/sources/ecmwf_ifs025_2024.csv.zip)는 [Open-Meteo Previous Runs](https://open-meteo.com/en/docs/previous-runs-api)의 `ecmwf_ifs025` 48시간 전 예보다. 기존 [10개 지점](../data/weather/README.md)에서 일사량까지 갖춰진 3월 8일부터 매일 09~16시 7개 구간을 사용한다(18,760행). 일사량과 강수량은 API 시각을 한 시간 당겨 구간 시작에 맞췄다. [Open-Meteo 제공, CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - [달력](../data/calendar/calendar_2024_mar_nov.csv)은 [2024년 달력](../data/market/solar_audit/calendar_2024.csv)에서 해당 기간만 추렸다. 2024년에는 `is_discount_2026`을 0으로 둔다.
 - [수요예측](../data/market/demand_forecast_2024_mar_nov.csv)은 [전력거래소 육지 하루전 발전계획용 수요예측](https://www.kpx.or.kr/pssInland.es?mid=a10404090100) 주간표에서 3월 1일~11월 30일을 추렸다(6,600시간, MW). 1h를 00시로 맞추고 3월 1~7일은 과거 수요 계산에만 쓴다.
 

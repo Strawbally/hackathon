@@ -12,4 +12,7 @@
 추가한 268일은 두 시즌 모두 학습에만 쓰인다. 기존 730일의 정답과 분할은 유지했다.
 앞선 수요 자료로 2024년 12월 첫 주의 빈칸 15개를 채웠고, 11월 30일과 이어지는 12월 1일의 연휴 길이는 2일로 계산했다.
 
+모델 학습에는 이 폴더의 CSV를 쓴다. [이전 확장 실험](../market/solar_training/README.md)은 하루 전체의 발생 여부와 고정 21일 지연을 사용하므로 정답과 분할이 다르다.
+[#45의 모델 성적](https://github.com/Strawbally/hackathon/pull/45)은 기존 730일 표를 사용한 결과다. 998일 표의 성적은 다시 학습해 별도로 평가해야 한다.
+
 만드는 방법, 열 설명, 새 데이터를 추가하는 방법은 [전처리 설명서](../../docs/preprocessing-guide.md)에 있다. 정답 기준은 [data/curtailment/README.md](../curtailment/README.md)에 있다.
