@@ -151,11 +151,11 @@ tests/      누수와 재현성 검사
 
 ## 팀
 
-| GitHub | 이름 | 전공 | 역할 |
-|---|---|---|---|
-| [@Strawbally](https://github.com/Strawbally) |  |  |  |
-| [@qweasd242912-ctrl](https://github.com/qweasd242912-ctrl) |  |  |  |
-| [@wooo-siiik](https://github.com/wooo-siiik) |  |  |  |
-| [@231-r](https://github.com/231-r) |  |  |  |
+| 이름 | 전공 | GitHub |
+|---|---|---|
+| 김현수 | 정보컴퓨터공학부 | [@Strawbally](https://github.com/Strawbally) |
+| 우현식 | 정보컴퓨터공학부 | [@wooo-siiik](https://github.com/wooo-siiik) |
+| 김범서 | 환경공학과 | [@qweasd242912-ctrl](https://github.com/qweasd242912-ctrl) |
+| 이상민 | 첨단융합학부 | [@231-r](https://github.com/231-r) |
 
 협업 규칙은 [AGENTS.md](AGENTS.md)에 있습니다.
