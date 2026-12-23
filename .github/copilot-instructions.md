@@ -45,7 +45,7 @@ tests/      # 테스트
 - 칸반 보드: https://github.com/users/Strawbally/projects/1 (프로젝트 번호 1, 소유자 Strawbally)
   - 상태 칸: `Todo` → `In Progress` → `Done`
 - 할 일은 GitHub 이슈로 만든다. 템플릿: `.github/ISSUE_TEMPLATE/feature.md`(라벨 `feature`), `bug.md`(라벨 `bug`)
-  - 예: `gh issue create -R Strawbally/hackathon --title "로그인 API" --label feature --assignee @me`
+  - 예: `gh issue create -R Strawbally/solar-to-ev --title "로그인 API" --label feature --assignee @me`
 - 작업 시작 시: 이슈에 본인을 assign하고, 보드에서 해당 카드를 `In Progress`로 옮긴다.
   - 보드에 없으면 추가: `gh project item-add 1 --owner Strawbally --url <이슈 URL>`
 - 브랜치 이름에 이슈 번호를 넣는다: `feat/12-login-api`

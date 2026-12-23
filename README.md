@@ -34,8 +34,8 @@
 준비물은 Git과 [uv](https://docs.astral.sh/uv/)입니다. API 키와 GPU는 필요 없고, 필요한 데이터는 모두 저장소에 있습니다.
 
 ```bash
-git clone https://github.com/Strawbally/hackathon.git
-cd hackathon
+git clone https://github.com/Strawbally/solar-to-ev.git
+cd solar-to-ev
 uv sync
 ```
 
